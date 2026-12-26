@@ -969,6 +969,7 @@ fs15xx_pa@35 {
 fragment@29 {
 target = <0xFFFFFFFF>;
 __overlay__ {
+status = "disabled";
 pd_vbus_upper_bound = <0x989680>;
 };
 };
@@ -1205,6 +1206,7 @@ meta_high {
 fragment@34 {
 target = <0xFFFFFFFF>;
 __overlay__ {
+status = "disabled";
 pe20_ichg_level_threshold = <0xF4240>;
 ta_start_battery_soc = <0x0>;
 ta_stop_battery_soc = <0x5A>;
@@ -1224,6 +1226,7 @@ vbat_threshold = <0x10FE>;
 fragment@35 {
 target = <0xFFFFFFFF>;
 __overlay__ {
+status = "disabled";
 tc30_ichg_level_threshold = <0xF4240>;
 ta_start_battery_soc = <0x0>;
 ta_stop_battery_soc = <0x5A>;
@@ -1238,6 +1241,7 @@ vbat_threshold = <0x1036>;
 fragment@36 {
 target = <0xFFFFFFFF>;
 __overlay__ {
+status = "disabled";
 hvdcp20_ichg_level_threshold = <0xF4240>;
 ta_start_battery_soc = <0x0>;
 ta_stop_battery_soc = <0x5A>;
@@ -1252,6 +1256,7 @@ vbat_threshold = <0x1036>;
 fragment@37 {
 target = <0xFFFFFFFF>;
 __overlay__ {
+status = "disabled";
 compatible = "mediatek,charger";
 algorithm_name = "Basic";
 enable_sw_jeita;
@@ -1375,7 +1380,7 @@ __overlay__ {
 #size-cells = <0x0>;
 hl7138_slave@66 {
 	compatible = "richtek,hl7138";
-	status = "okay";
+	status = "disabled";
 	reg = <0x66>;
 	rm_name = "hl7138";
 	rm_slave_addr = [66];
@@ -1437,7 +1442,7 @@ __overlay__ {
 #size-cells = <0x0>;
 hl7138_master@55 {
 	compatible = "richtek,hl7139";
-	status = "okay";
+	status = "disabled";
 	reg = <0x55>;
 	rm_name = "hl7139";
 	rm_slave_addr = [55];
@@ -1498,7 +1503,7 @@ target = <0xFFFFFFFF>;
 __overlay__ {
 hl7138_slave@54 {
 	compatible = "richtek,hl7139";
-	status = "okay";
+	status = "disabled";
 	reg = <0x54>;
 	rm_name = "hl7139_slave";
 	rm_slave_addr = [54];
@@ -1558,6 +1563,7 @@ hl7138_slave@54 {
 fragment@42 {
 target = <0xFFFFFFFF>;
 __overlay__ {
+status = "disabled";
 compatible = "mediatek,charger,pe5";
 charger = <0x49>;
 gauge = <0xFFFFFFFF>;
@@ -1722,7 +1728,7 @@ clock-frequency = <0x186A0>;
 rfc_ta@1b {
 	compatible = "richtek,rfc_ta";
 	reg = <0x1B>;
-	status = "okay";
+	status = "disabled";
 };
 };
 };
@@ -1734,7 +1740,7 @@ __overlay__ {
 rt-swchg@53 {
 	compatible = "richtek,swchg";
 	reg = <0x53>;
-	status = "okay";
+	status = "disabled";
 	interrupts-extended = <0xFFFFFFFF 0x4 0x2>;
 	phys = <0xFFFFFFFF 0x3>;
 	phy-names = "usb2-phy";
