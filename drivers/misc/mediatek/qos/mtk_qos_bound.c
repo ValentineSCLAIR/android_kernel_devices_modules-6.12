@@ -10,7 +10,7 @@
 #include "mtk_qos_ipi.h"
 #include "mtk_qos_common.h"
 
-#if IS_ENABLED(CONFIG_MTK_TINYSYS_SSPM_SUPPORT)
+#if IS_ENABLED(CONFIG_MTK_TINYSYS_SSPM_SUPPORT) || defined(MTK_SCMI)
 #include <sspm_define.h>
 #include <sspm_reservedmem.h>
 #include <sspm_reservedmem_define.h>
