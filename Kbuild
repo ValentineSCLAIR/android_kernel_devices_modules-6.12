@@ -124,6 +124,10 @@ phy-mtk-ufs-y := drivers/phy/mediatek/phy-mtk-ufs.o
 obj-m += mtk-pmic-wrap.o
 mtk-pmic-wrap-y := drivers/soc/mediatek/mtk-pmic-wrap.o
 
+# UFS host resets
+obj-m += reset-ti-syscon.o
+reset-ti-syscon-y := drivers/reset/reset-ti-syscon.o
+
 obj-m += mtk_wdt.o
 mtk_wdt-y := drivers/watchdog/mtk_wdt.o
 
