@@ -721,6 +721,10 @@ ccflags-y += -I$(KS)/drivers/firmware/arm_scmi \
 obj-m += mtk-mbox.o
 mtk-mbox-y := drivers/soc/mediatek/mtk-mbox.o
 
+# Mailbox behind arm,scmi (SSPM)
+obj-m += mtk-mbox-mailbox.o
+mtk-mbox-mailbox-y := drivers/mailbox/mtk-mbox-mailbox.o
+
 obj-m += mtk_rpmsg_mbox.o
 mtk_rpmsg_mbox-y := drivers/rpmsg/mtk_rpmsg_mbox.o
 
