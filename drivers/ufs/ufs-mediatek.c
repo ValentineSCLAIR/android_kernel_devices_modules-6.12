@@ -1836,6 +1836,12 @@ static int ufs_mtk_init(struct ufs_hba *hba)
 
 	ufs_mtk_get_hw_ip_version(hba);
 
+	/* Legacy controllers predate the LSDBS bit and only have the doorbell */
+	if (host->legacy_ip_ver)
+		hba->quirks |= UFSHCD_QUIRK_BROKEN_LSDBS_CAP;
+	dev_info(hba->dev, "controller capabilities 0x%x\n",
+		 ufshcd_readl(hba, REG_CONTROLLER_CAPABILITIES));
+
 #if IS_ENABLED(CONFIG_MTK_UFS_DEBUG_BUILD)
 	ufs_mtk_check_bus_init(host->ip_ver);
 #endif
