@@ -264,8 +264,8 @@ ccflags-y += -I$(DM)/drivers/gpu/drm/mediatek/mediatek_v2 \
              -Wno-dangling-else -Wno-unused-label -Wno-uninitialized \
              -Wno-shift-op-parentheses -Wno-format -Wno-missing-braces \
              -Wno-macro-redefined -Wno-frame-larger-than -Wno-switch \
-             -Wno-misleading-indentation -Wno-int-conversion -Wno-visibility \
-             -Wno-c23-extensions -Wno-implicit-function-declaration \
+             -Wno-misleading-indentation -Wint-conversion -Wno-error=int-conversion -Wno-visibility \
+             -Wno-c23-extensions -Wimplicit-function-declaration -Wno-error=implicit-function-declaration \
              -Wno-compare-distinct-pointer-types -Wno-logical-op-parentheses
 
 obj-m += mtk_sync.o
