@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-2.0
+DM := $(src)/../../../..
+MTK := $(DM)/drivers/misc/mediatek
+
+ccflags-y += -I$(srctree)/kernel -iquote$(src) -I$(src) -I$(DM)/include \
+	-I$(DM)/drivers/cpufreq -I$(MTK)/include -I$(MTK)/include/mt-plat \
+	-I$(DM)/drivers/thermal/mediatek -I$(MTK)/include/upower \
+	-I$(MTK)/power_throttling -DCONFIG_MTK_CPUFREQ_SUGOV_EXT_MODULE=1 \
+	-DCONFIG_MAX_NR_CPUS=8 -DCONFIG_NONLINEAR_FREQ_CTL=1 -DCONFIG_MTK_OPP_CAP_INFO=1
+
+obj-m += cpufreq_sugov_ext.o
+cpufreq_sugov_ext-y := sugov/cpufreq_sugov_main.o \
+	mtk_energy_model/v1/static_power.o sugov/nonlinear_opp_cap.o sugov/dsu_interface.o \
+	sugov/sched_version_ctrl.o util/cpu_util.o common.o
