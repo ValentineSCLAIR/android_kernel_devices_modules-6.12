@@ -1245,6 +1245,11 @@ obj-m += ft8725_fhdp_dsi_vdo_txd_inx_120hz_x6837.o
 ft8725_fhdp_dsi_vdo_txd_inx_120hz_x6837-y := drivers/gpu/drm/panel/panel-ft8725-fhdp-dsi-vdo-txd.o
 CFLAGS_drivers/gpu/drm/panel/panel-ft8725-fhdp-dsi-vdo-txd.o := $(PANEL_X6837_CFLAGS)
 
+# LH7n (POVA 5)
+obj-m += ft8726_fhdp_dsi_vdo_dsc_tm_tm_120hz_lh7n.o
+ft8726_fhdp_dsi_vdo_dsc_tm_tm_120hz_lh7n-y := drivers/gpu/drm/panel/panel-ft8726-fhdp-dsi-vdo-tm-lh7n.o
+CFLAGS_drivers/gpu/drm/panel/panel-ft8726-fhdp-dsi-vdo-tm-lh7n.o := $(PANEL_X6837_CFLAGS)
+
 obj-m += drivers/input/touchscreen/tran_touch/
 obj-m += drivers/input/touchscreen/ilitek_common/
 obj-m += drivers/input/touchscreen/focaltech_noflash_common/
