@@ -1,0 +1,2257 @@
+// SPDX-License-Identifier: GPL-2.0
+/* TECNO POVA 5 (LH7n, h894): stock 5.10 overlay (dtbo), decompiled. */
+/dts-v1/;
+
+/ {
+fragment@0 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+cam0@0 {
+	phandle = <0x2>;
+	pins_cmd_dat {
+	pinmux = <0x1200>;
+	slew-rate = <0x1>;
+	output-low;
+	};
+};
+cam0@1 {
+	phandle = <0x3>;
+	pins_cmd_dat {
+	pinmux = <0x1200>;
+	slew-rate = <0x1>;
+	output-high;
+	};
+};
+cam1@0 {
+	phandle = <0x4>;
+	pins_cmd_dat {
+	pinmux = <0x1000>;
+	slew-rate = <0x1>;
+	output-low;
+	};
+};
+cam1@1 {
+	phandle = <0x5>;
+	pins_cmd_dat {
+	pinmux = <0x1000>;
+	slew-rate = <0x1>;
+	output-high;
+	};
+};
+cam1@2 {
+	phandle = <0x6>;
+	pins_cmd_dat {
+	pinmux = <0x3C00>;
+	slew-rate = <0x1>;
+	output-low;
+	};
+};
+cam1@3 {
+	phandle = <0x7>;
+	pins_cmd_dat {
+	pinmux = <0x3C00>;
+	slew-rate = <0x1>;
+	output-high;
+	};
+};
+cam2@0 {
+	phandle = <0x8>;
+	pins_cmd_dat {
+	pinmux = <0x1400>;
+	slew-rate = <0x1>;
+	output-low;
+	};
+};
+cam2@1 {
+	phandle = <0x9>;
+	pins_cmd_dat {
+	pinmux = <0x1400>;
+	slew-rate = <0x1>;
+	output-high;
+	};
+};
+camera_pins_cam0_mclk_off {
+	phandle = <0xE>;
+	pins_cmd_dat {
+	pinmux = <0x7F00>;
+	drive-strength = <0x1>;
+	};
+};
+camera_pins_cam0_mclk_2ma {
+	phandle = <0xF>;
+	pins_cmd_dat {
+	pinmux = <0x7F01>;
+	drive-strength = <0x0>;
+	};
+};
+camera_pins_cam0_mclk_4ma {
+	phandle = <0x10>;
+	pins_cmd_dat {
+	pinmux = <0x7F01>;
+	drive-strength = <0x1>;
+	};
+};
+camera_pins_cam0_mclk_6ma {
+	phandle = <0x11>;
+	pins_cmd_dat {
+	pinmux = <0x7F01>;
+	drive-strength = <0x2>;
+	};
+};
+camera_pins_cam0_mclk_8ma {
+	phandle = <0x12>;
+	pins_cmd_dat {
+	pinmux = <0x7F01>;
+	drive-strength = <0x3>;
+	};
+};
+camera_pins_cam1_mclk_off {
+	phandle = <0x13>;
+	pins_cmd_dat {
+	pinmux = <0x7E00>;
+	drive-strength = <0x1>;
+	};
+};
+camera_pins_cam1_mclk_2ma {
+	phandle = <0x14>;
+	pins_cmd_dat {
+	pinmux = <0x7E01>;
+	drive-strength = <0x0>;
+	};
+};
+camera_pins_cam1_mclk_4ma {
+	phandle = <0x15>;
+	pins_cmd_dat {
+	pinmux = <0x7E01>;
+	drive-strength = <0x1>;
+	};
+};
+camera_pins_cam1_mclk_6ma {
+	phandle = <0x16>;
+	pins_cmd_dat {
+	pinmux = <0x7E01>;
+	drive-strength = <0x2>;
+	};
+};
+camera_pins_cam1_mclk_8ma {
+	phandle = <0x17>;
+	pins_cmd_dat {
+	pinmux = <0x7E01>;
+	drive-strength = <0x3>;
+	};
+};
+camera_pins_cam2_mclk_off {
+	phandle = <0x18>;
+	pins_cmd_dat {
+	pinmux = <0x8000>;
+	drive-strength = <0x1>;
+	};
+};
+camera_pins_cam2_mclk_2ma {
+	phandle = <0x19>;
+	pins_cmd_dat {
+	pinmux = <0x8001>;
+	drive-strength = <0x0>;
+	};
+};
+camera_pins_cam2_mclk_4ma {
+	phandle = <0x1A>;
+	pins_cmd_dat {
+	pinmux = <0x8001>;
+	drive-strength = <0x1>;
+	};
+};
+camera_pins_cam2_mclk_6ma {
+	phandle = <0x1B>;
+	pins_cmd_dat {
+	pinmux = <0x8001>;
+	drive-strength = <0x2>;
+	};
+};
+camera_pins_cam2_mclk_8ma {
+	phandle = <0x1C>;
+	pins_cmd_dat {
+	pinmux = <0x8001>;
+	drive-strength = <0x3>;
+	};
+};
+cam0@vcamio0 {
+	phandle = <0xA>;
+	pins_cmd_dat {
+	pinmux = <0x3300>;
+	slew-rate = <0x1>;
+	output-low;
+	};
+};
+cam0@vcamio1 {
+	phandle = <0xB>;
+	pins_cmd_dat {
+	pinmux = <0x3300>;
+	slew-rate = <0x1>;
+	output-high;
+	};
+};
+cam2@vcama0 {
+	phandle = <0xC>;
+	pins_cmd_dat {
+	pinmux = <0x3000>;
+	slew-rate = <0x1>;
+	output-low;
+	};
+};
+cam2@vcama1 {
+	phandle = <0xD>;
+	pins_cmd_dat {
+	pinmux = <0x3000>;
+	slew-rate = <0x1>;
+	output-high;
+	};
+};
+cam0@vs2pmu0 {
+	phandle = <0x1D>;
+	pins_cmd_dat {
+	pinmux = <0x9A00>;
+	slew-rate = <0x1>;
+	output-low;
+	};
+};
+cam0@vs2pmu1 {
+	phandle = <0x1E>;
+	pins_cmd_dat {
+	pinmux = <0x9A00>;
+	slew-rate = <0x1>;
+	output-high;
+	};
+};
+camdefault {
+	phandle = <0x1>;
+};
+};
+};
+fragment@1 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+pinctrl-names = "default", "cam0_rst0", "cam0_rst1", "cam1_rst0", "cam1_rst1", "cam1_pnd0", "cam1_pnd1", "cam2_rst0", "cam2_rst1", "cam0_ldo_vcamio_0", "cam0_ldo_vcamio_1", "cam1_ldo_vcamio_0", "cam1_ldo_vcamio_1", "cam2_ldo_vcama_0", "cam2_ldo_vcama_1", "cam0_mclk_off", "cam0_mclk_2mA", "cam0_mclk_4mA", "cam0_mclk_6mA", "cam0_mclk_8mA", "cam1_mclk_off", "cam1_mclk_2mA", "cam1_mclk_4mA", "cam1_mclk_6mA", "cam1_mclk_8mA", "cam2_mclk_off", "cam2_mclk_2mA", "cam2_mclk_4mA", "cam2_mclk_6mA", "cam2_mclk_8mA", "cam0_ldo_vs2pmu_0", "cam0_ldo_vs2pmu_1", "cam1_ldo_vs2pmu_0", "cam1_ldo_vs2pmu_1";
+pinctrl-0 = <0x1>;
+pinctrl-1 = <0x2>;
+pinctrl-2 = <0x3>;
+pinctrl-3 = <0x4>;
+pinctrl-4 = <0x5>;
+pinctrl-5 = <0x6>;
+pinctrl-6 = <0x7>;
+pinctrl-7 = <0x8>;
+pinctrl-8 = <0x9>;
+pinctrl-9 = <0xA>;
+pinctrl-10 = <0xB>;
+pinctrl-11 = <0xA>;
+pinctrl-12 = <0xB>;
+pinctrl-13 = <0xC>;
+pinctrl-14 = <0xD>;
+pinctrl-15 = <0xE>;
+pinctrl-16 = <0xF>;
+pinctrl-17 = <0x10>;
+pinctrl-18 = <0x11>;
+pinctrl-19 = <0x12>;
+pinctrl-20 = <0x13>;
+pinctrl-21 = <0x14>;
+pinctrl-22 = <0x15>;
+pinctrl-23 = <0x16>;
+pinctrl-24 = <0x17>;
+pinctrl-25 = <0x18>;
+pinctrl-26 = <0x19>;
+pinctrl-27 = <0x1A>;
+pinctrl-28 = <0x1B>;
+pinctrl-29 = <0x1C>;
+pinctrl-30 = <0x1D>;
+pinctrl-31 = <0x1E>;
+pinctrl-32 = <0x1D>;
+pinctrl-33 = <0x1E>;
+cam0_pin_mclk = "mclk";
+cam0_pin_rst = "gpio";
+cam0_pin_vs2pmu = "gpio";
+cam0_pin_vcama = "regulator";
+cam0_pin_vcamio = "gpio";
+cam0_pin_vcamd = "regulator";
+cam1_pin_mclk = "mclk";
+cam1_pin_rst = "gpio";
+cam1_pin_pdn = "gpio";
+cam1_pin_vs2pmu = "gpio";
+cam1_pin_exta2 = "regulator";
+cam1_pin_vcamio = "gpio";
+cam1_pin_extd2 = "regulator";
+cam2_pin_mclk = "mclk";
+cam2_pin_rst = "gpio";
+cam2_pin_vcama = "gpio";
+cam0_enable_sensor = "hi5021q_mipi_raw";
+cam1_enable_sensor = "gc8034_mipi_raw gc8034ext2_mipi_raw";
+cam2_enable_sensor = "fake_serial_yuv";
+camera_input_gpio = <0xFFFFFFFF 0xC 0x0>;
+status = "okay";
+};
+};
+fragment@2 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+status = "okay";
+clock-frequency = <0xF4240>;
+#address-cells = <0x1>;
+#size-cells = <0x0>;
+camera_eeprom0@50 {
+	compatible = "mediatek,camera_eeprom";
+	reg = <0x50>;
+	status = "okay";
+	phandle = <0x50>;
+};
+camera_main@1a {
+	compatible = "mediatek,camera_main";
+	#thermal-sensor-cells = <0x0>;
+	reg = <0x2A>;
+	status = "okay";
+	phandle = <0x28>;
+};
+camera_main_af@72 {
+	compatible = "mediatek,camera_main_af";
+	reg = <0x72>;
+	status = "okay";
+	phandle = <0x51>;
+};
+};
+};
+fragment@3 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+status = "okay";
+clock-frequency = <0x61A80>;
+#address-cells = <0x1>;
+#size-cells = <0x0>;
+camera_eeprom1@51 {
+	compatible = "mediatek,camera_eeprom";
+	reg = <0x51>;
+	status = "okay";
+	phandle = <0x52>;
+};
+camera_sub@10 {
+	compatible = "mediatek,camera_sub";
+	#thermal-sensor-cells = <0x0>;
+	reg = <0x10>;
+	status = "okay";
+	phandle = <0x29>;
+};
+};
+};
+fragment@4 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+extldodefault {
+	phandle = <0x1F>;
+};
+extldo_en_high {
+	phandle = <0x20>;
+	pins_cmd_dat {
+	pinmux = <0x9700>;
+	output-high;
+	};
+};
+extldo_en_low {
+	phandle = <0x21>;
+	pins_cmd_dat {
+	pinmux = <0x9700>;
+	output-low;
+	};
+};
+};
+};
+fragment@5 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+cam_vdd_extldo {
+	compatible = "mediatek,cam_vdd_extldo";
+	pinctrl-names = "extldodefault", "extldo_en_high", "extldo_en_low";
+	pinctrl-0 = <0x1F>;
+	pinctrl-1 = <0x20>;
+	pinctrl-2 = <0x21>;
+	status = "okay";
+	phandle = <0x53>;
+};
+};
+};
+fragment@6 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+#address-cells = <0x1>;
+#size-cells = <0x0>;
+clock-frequency = <0x61A80>;
+mediatek,use-open-drain;
+cam_vdd_ext@28 {
+	compatible = "mediatek,cam_vdd_ext";
+	reg = <0x28>;
+	status = "okay";
+};
+strobe_main@63 {
+	compatible = "mediatek,strobe_main";
+	reg = <0x63>;
+	status = "okay";
+	phandle = <0x54>;
+};
+};
+};
+fragment@7 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+aw36515default {
+	phandle = <0x22>;
+};
+aw36515hwen_high {
+	phandle = <0x23>;
+	pins_cmd_dat {
+	pinmux = <0x9D00>;
+	slew-rate = <0x1>;
+	output-high;
+	};
+};
+aw36515hwen_low {
+	phandle = <0x24>;
+	pins_cmd_dat {
+	pinmux = <0x9D00>;
+	slew-rate = <0x1>;
+	output-low;
+	};
+};
+};
+};
+fragment@8 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+flashlights_aw36515 {
+	compatible = "mediatek,flashlights_aw36515";
+	pinctrl-names = "aw36515default", "aw36515hwen_high", "aw36515hwen_low";
+	pinctrl-0 = <0x22>;
+	pinctrl-1 = <0x23>;
+	pinctrl-2 = <0x24>;
+	status = "okay";
+	phandle = <0x55>;
+};
+};
+};
+fragment@9 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+cam0vcamafdefault {
+	phandle = <0x25>;
+};
+cam0_ldo_vcamaf_1 {
+	phandle = <0x26>;
+	pins_cmd_dat {
+	pinmux = <0x2B00>;
+	slew-rate = <0x1>;
+	output-high;
+	};
+};
+cam0_ldo_vcamaf_0 {
+	phandle = <0x27>;
+	pins_cmd_dat {
+	pinmux = <0x2B00>;
+	slew-rate = <0x1>;
+	output-low;
+	};
+};
+};
+};
+fragment@10 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+pinctrl-names = "cam0vcamafdefault", "camaf_m1_gpio_on", "camaf_m1_gpio_off";
+pinctrl-0 = <0x25>;
+pinctrl-1 = <0x26>;
+pinctrl-2 = <0x27>;
+status = "okay";
+};
+};
+fragment@11 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+camera_main {
+	polling-delay = <0x3E8>;
+	polling-delay-passive = <0x0>;
+	thermal-sensors = <0x28>;
+	phandle = <0x56>;
+};
+camera_sub {
+	polling-delay = <0x3E8>;
+	polling-delay-passive = <0x0>;
+	thermal-sensors = <0x29>;
+	phandle = <0x57>;
+};
+};
+};
+pd_adapter {
+compatible = "mediatek,pd_adapter";
+status = "okay";
+adapter_name = "pd_adapter";
+phandle = <0x58>;
+};
+fragment@12 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+};
+};
+fragment@13 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+i2c_lcd_bias@3e {
+	compatible = "mediatek,i2c_lcd_bias";
+	reg = <0x3E>;
+	status = "okay";
+};
+};
+};
+fragment@14 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+compatible = "mediatek,pwm-leds";
+backlight {
+	led_mode = <0x5>;
+	pwm_config = <0x0 0x1 0x0 0x0 0x0>;
+	pwms = <0xFFFFFFFF 0x0 0x99D9>;
+	pwm-names = "lcd-backlight";
+	max-brightness = <0xFFF>;
+	max-hw-brightness = <0xFFF>;
+};
+};
+};
+fragment@15 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+lcm_rst_out0_gpio {
+	phandle = <0x2B>;
+	pins_cmd_dat {
+	pinmux = <0x5500>;
+	slew-rate = <0x1>;
+	output-low;
+	};
+};
+lcm_rst_out1_gpio {
+	phandle = <0x2C>;
+	pins_cmd_dat {
+	pinmux = <0x5500>;
+	slew-rate = <0x1>;
+	output-high;
+	};
+};
+lcd_bias_enp0_gpio {
+	phandle = <0x2D>;
+	pins_cmd_dat {
+	pinmux = <0x3700>;
+	slew-rate = <0x1>;
+	output-low;
+	};
+};
+lcd_bias_enp1_gpio {
+	phandle = <0x2E>;
+	pins_cmd_dat {
+	pinmux = <0x3700>;
+	slew-rate = <0x1>;
+	output-high;
+	};
+};
+lcd_bias_enn0_gpio {
+	phandle = <0x2F>;
+	pins_cmd_dat {
+	pinmux = <0x3800>;
+	slew-rate = <0x1>;
+	output-low;
+	};
+};
+lcd_bias_enn1_gpio {
+	phandle = <0x30>;
+	pins_cmd_dat {
+	pinmux = <0x3800>;
+	slew-rate = <0x1>;
+	output-high;
+	};
+};
+lcm_dsi_te {
+	phandle = <0x59>;
+	pins_cmd_dat {
+	pinmux = <0x5301>;
+	};
+};
+dispdefault {
+	phandle = <0x2A>;
+};
+};
+};
+fragment@16 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+pinctrl-names = "dispdefault", "lcm_rst_out0_gpio", "lcm_rst_out1_gpio", "lcd_bias_enp0_gpio", "lcd_bias_enp1_gpio", "lcd_bias_enn0_gpio", "lcd_bias_enn1_gpio";
+pinctrl-0 = <0x2A>;
+pinctrl-1 = <0x2B>;
+pinctrl-2 = <0x2C>;
+pinctrl-3 = <0x2D>;
+pinctrl-4 = <0x2E>;
+pinctrl-5 = <0x2F>;
+pinctrl-6 = <0x30>;
+status = "okay";
+};
+};
+fragment@17 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+pinctrl-names = "dispdefault", "lcm_rst_out0_gpio", "lcm_rst_out1_gpio", "lcd_bias_enp0_gpio", "lcd_bias_enp1_gpio", "lcd_bias_enn0_gpio", "lcd_bias_enn1_gpio";
+pinctrl-0 = <0x2A>;
+pinctrl-1 = <0x2B>;
+pinctrl-2 = <0x2C>;
+pinctrl-3 = <0x2D>;
+pinctrl-4 = <0x2E>;
+pinctrl-5 = <0x2F>;
+pinctrl-6 = <0x30>;
+status = "okay";
+};
+};
+fragment@18 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+status = "okay";
+#address-cells = <0x1>;
+#size-cells = <0x0>;
+panel1@0 {
+	compatible = "ili7807s,fhdp,dsi,vdo,dsc,txd,boe,120hz,lh7n";
+	reg = <0x0>;
+	reset-gpios = <0xFFFFFFFF 0x55 0x0>;
+	bias-gpios = <0xFFFFFFFF 0x37 0x0 0xFFFFFFFF 0x38 0x0 0xFFFFFFFF 0x36 0x0>;
+	pinctrl-names = "default";
+	port {
+	endpoint {
+	remote-endpoint = <0x31>;
+	phandle = <0x32>;
+	};
+	};
+};
+panel2@0 {
+	compatible = "ft8726,fhdp,dsi,vdo,dsc,tm,tm,120hz,lh7n";
+	reg = <0x1>;
+	reset-gpios = <0xFFFFFFFF 0x55 0x0>;
+	bias-gpios = <0xFFFFFFFF 0x37 0x0 0xFFFFFFFF 0x38 0x0 0xFFFFFFFF 0x36 0x0>;
+	pinctrl-names = "default";
+	port {
+	endpoint {
+	remote-endpoint = <0x31>;
+	phandle = <0x5A>;
+	};
+	};
+};
+ports {
+	port {
+	endpoint {
+	remote-endpoint = <0x32>;
+	phandle = <0x31>;
+	};
+	};
+};
+};
+};
+fragment@19 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+led@6 {
+	compatible = "mediatek,lcd-backlight";
+	led_mode = <0x5>;
+	data = <0x1>;
+	pwm_config = <0x0 0x1 0x0 0x0 0x0>;
+	phandle = <0x5B>;
+};
+};
+};
+fragment@20 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+fingerprint@0 {
+	compatible = "tran_fp";
+	reg = <0x0>;
+	spi-max-frequency = <0x19BFCC0>;
+	interrupt-parent = <0xFFFFFFFF>;
+	interrupts = <0xD 0x1 0xD 0x0>;
+	debounce = <0xD 0x0>;
+	irq-gpio = <0xD>;
+	irq-gpio-std = <0xFFFFFFFF 0xD 0x0>;
+	reset-gpio = <0x6>;
+	reset-gpio-std = <0xFFFFFFFF 0x6 0x0>;
+	tran,gpio_pwr = <0x41>;
+	tran,gpio_pwr-std = <0xFFFFFFFF 0x41 0x0>;
+	pinctrl-names = "tran_fp_default", "tran_fp_pin_irq", "tran_fp_irq_pull_down", "tran_fp_reset_high", "tran_fp_reset_low";
+	chipone;
+	pinctrl-0 = <0x33>;
+	pinctrl-1 = <0x34>;
+	pinctrl-2 = <0x35>;
+	pinctrl-3 = <0x36>;
+	pinctrl-4 = <0x37>;
+	status = "okay";
+};
+};
+};
+fragment@21 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+fingerprint_default {
+	phandle = <0x33>;
+};
+gpio13_eint {
+	phandle = <0x34>;
+	pins_cmd_dat {
+	pinmux = <0xD00>;
+	slew-rate = <0x0>;
+	bias-disable;
+	};
+};
+gpio13_eint_pull_down {
+	phandle = <0x35>;
+	pins_cmd_dat {
+	pinmux = <0xD00>;
+	slew-rate = <0x0>;
+	bias-pull-down = <0x0>;
+	output-low;
+	};
+};
+rst_out_one {
+	phandle = <0x36>;
+	pins_cmd_dat {
+	pinmux = <0x600>;
+	slew-rate = <0x1>;
+	bias-disable;
+	output-high;
+	};
+};
+rst_out_zero {
+	phandle = <0x37>;
+	pins_cmd_dat {
+	pinmux = <0x600>;
+	slew-rate = <0x1>;
+	bias-disable;
+	output-low;
+	};
+};
+};
+};
+fragment@22 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+gps_default {
+	phandle = <0x38>;
+};
+gps_l1_lna@0 {
+	phandle = <0x39>;
+	pins_cmd_dat {
+	pinmux = <0x1900>;
+	output-low;
+	};
+};
+gps_l1_lna@1 {
+	phandle = <0x3A>;
+	pins_cmd_dat {
+	pinmux = <0x1902>;
+	};
+};
+gps_l1_lna@2 {
+	phandle = <0x3B>;
+	pins_cmd_dat {
+	pinmux = <0x1900>;
+	output-high;
+	};
+};
+gps_l5_lna@0 {
+	phandle = <0x3C>;
+	pins_cmd_dat {
+	pinmux = <0x1A00>;
+	output-low;
+	};
+};
+gps_l5_lna@1 {
+	phandle = <0x3D>;
+	pins_cmd_dat {
+	pinmux = <0x1A02>;
+	};
+};
+gps_l5_lna@2 {
+	phandle = <0x3E>;
+	pins_cmd_dat {
+	pinmux = <0x1A00>;
+	output-high;
+	};
+};
+};
+};
+fragment@23 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+pinctrl-names = "default", "gps_l1_lna_disable", "gps_l1_lna_dsp_ctrl", "gps_l1_lna_enable", "gps_l5_lna_disable", "gps_l5_lna_dsp_ctrl", "gps_l5_lna_enable";
+pinctrl-0 = <0x38>;
+pinctrl-1 = <0x39>;
+pinctrl-2 = <0x3A>;
+pinctrl-3 = <0x3B>;
+pinctrl-4 = <0x3C>;
+pinctrl-5 = <0x3D>;
+pinctrl-6 = <0x3E>;
+status = "okay";
+};
+};
+fragment@24 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+clock-frequency = <0x61A80>;
+status = "okay";
+nfc_nxp@28 {
+	compatible = "nxp,pn544";
+	reg = <0x28>;
+	nxp,pn544-irq = <0xFFFFFFFF 0x1 0x0>;
+	nxp,pn544-ven = <0xFFFFFFFF 0x2C 0x0>;
+	nxp,pn544-fw-dwnld = <0xFFFFFFFF 0xA 0x0>;
+};
+irq_nfc {
+	compatible = "mediatek,irq_nfc-eint";
+	interrupt-parent = <0xFFFFFFFF>;
+	interrupts = <0x1 0x4>;
+	status = "okay";
+	phandle = <0x5C>;
+};
+};
+};
+fragment@25 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+touch@0 {
+	compatible = "tchip,ilitek", "focaltech,fts";
+	reg = <0x0>;
+	spi-max-frequency = <0x7A1200>;
+	touch,irq-gpio = <0xFFFFFFFF 0x9 0x0>;
+	touch,reset-gpio = <0xFFFFFFFF 0x98 0x0>;
+	focaltech,irq-gpio = <0xFFFFFFFF 0x9 0x0>;
+	focaltech,reset-gpio = <0xFFFFFFFF 0x98 0x0>;
+	focaltech,max-touch-number = <0x5>;
+	focaltech,display-coords = <0x0 0x0 0x437 0x99B>;
+	status = "okay";
+	phandle = <0x5D>;
+};
+};
+};
+fragment@26 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+eint0default {
+	phandle = <0x5E>;
+};
+ctp_eint@0 {
+	phandle = <0x5F>;
+	pins_cmd_dat {
+	pinmux = <0x900>;
+	slew-rate = <0x0>;
+	bias-disable;
+	};
+};
+eintoutput0 {
+	phandle = <0x60>;
+	pins_cmd_dat {
+	pinmux = <0x900>;
+	slew-rate = <0x1>;
+	output-low;
+	};
+};
+eintoutput1 {
+	phandle = <0x61>;
+	pins_cmd_dat {
+	pinmux = <0x900>;
+	slew-rate = <0x1>;
+	output-high;
+	};
+};
+rstoutput0 {
+	phandle = <0x62>;
+	pins_cmd_dat {
+	pinmux = <0x9800>;
+	slew-rate = <0x1>;
+	output-low;
+	};
+};
+rstoutput1 {
+	phandle = <0x63>;
+	pins_cmd_dat {
+	pinmux = <0x9800>;
+	slew-rate = <0x1>;
+	output-high;
+	};
+};
+};
+};
+fragment@27 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+awinic_haptic@58 {
+	compatible = "awinic,haptic_nv";
+	reg = <0x58>;
+	aw862xx_i2c_addr = <0x58>;
+	reset-gpio = <0xFFFFFFFF 0x9F 0x0>;
+	irq-gpio = <0xFFFFFFFF 0xE 0x0>;
+	aw8622x_vib_lk_f0_cali = <0x0>;
+	aw8622x_vib_mode = <0x0>;
+	aw8622x_vib_f0_pre = <0x92E>;
+	aw8622x_vib_f0_cali_percen = <0x7>;
+	aw8622x_vib_cont_drv1_lvl = <0x7F>;
+	aw8622x_vib_cont_drv2_lvl = <0x36>;
+	aw8622x_vib_cont_brk_time = <0x6>;
+	aw8622x_vib_cont_tset = <0x6>;
+	aw8622x_vib_cont_bemf_set = <0x2>;
+	aw8622x_vib_cont_drv_width = <0x6A>;
+	aw8622x_vib_cont_wait_num = <0x6>;
+	aw8622x_vib_cont_brk_gain = <0x8>;
+	aw8622x_vib_cont_drv1_time = <0x4>;
+	aw8622x_vib_cont_drv2_time = <0x14>;
+	aw8622x_vib_cont_track_margin = <0x12>;
+	aw8622x_vib_sine_array = <0x5 0xB2 0xFF 0xEF>;
+	aw8622x_vib_d2s_gain = <0x5>;
+	aw8622x_vib_prctmode = <0x2D 0x3E 0x3F>;
+	aw8622x_vib_trig_config = <0x1 0x0 0x1 0x1 0x1 0x2 0x0 0x1 0x0 0x0 0x1 0x0 0x2 0x0 0x1 0x0 0x0 0x1 0x0 0x2 0x0>;
+	aw8622x_vib_duration_time = <0x1E 0x3C 0x5A>;
+	aw8622x_vib_is_enabled_auto_bst;
+	status = "okay";
+};
+fshaptic@34 {
+	compatible = "foursemi,fshaptic";
+	reg = <0x34>;
+	fs3001_i2c_addr = <0x34>;
+	reset-gpio = <0xFFFFFFFF 0x9F 0x0>;
+	irq-gpio = <0xFFFFFFFF 0xE 0x0>;
+	fs3001_f0_ref = <0x92E>;
+	fs3001_f0_cali_mode = <0x0>;
+	fs3001_cont_drv1_lvl = <0x7F>;
+	fs3001_cont_drv2_lvl = <0x36>;
+	fs3001_cont_drv1_time = <0x4>;
+	fs3001_cont_drv2_time = <0x14>;
+	fs3001_cont_1_period = <0x264>;
+	fs3001_brk_slopeth = <0x14>;
+	fs3001_brk_gain = <0x80>;
+	fs3001_brk_times = <0x14>;
+	fs3001_brk_noise_gate = <0x10>;
+	fs3001_brk_1_period = <0x198>;
+	fs3001_brk_pgagain = <0x5>;
+	fs3001_brk_margin = <0x30>;
+	fs3001_play_ram_srate = <0x0>;
+	fs3001_play_rtp_srate = <0x1>;
+	fs3001_default_vib_mode = <0x3>;
+	fs3001_vbat_mode = <0x0>;
+	fs3001_lk_f0_cali = <0x0>;
+	fs3001_bypass_system_gain = <0x1>;
+	fs3001_f0_cali_data_mode = <0x1>;
+	fs3001_lr_pgagain = <0x5>;
+	fs3001_reg_inits = <0xFFFFFF 0xFFFFFF 0xFFFFFF 0xFFFFFF 0xFFFFFF 0xFFFFFF 0xFFFFFF 0xFFFFFF 0xFFFFFF 0xFFFFFF>;
+	fs3001_duration_time = <0x1E 0x3C 0x5A>;
+	fs3001_rtp_id_boundary = <0x0>;
+	fs3001_rtp_max = <0x3>;
+	fs3001_rtp_time = <0x14 0x14 0x14>;
+	status = "okay";
+};
+};
+};
+fragment@28 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+fs15xx_pa@34 {
+	compatible = "foursemi,fs15xx";
+	reg = <0x34>;
+	status = "okay";
+};
+fs15xx_pa@35 {
+	compatible = "foursemi,fs15xx";
+	reg = <0x35>;
+	status = "okay";
+};
+};
+};
+fragment@29 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+pd_vbus_upper_bound = <0x989680>;
+};
+};
+fragment@30 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+mediatek,eye-vrt = <0x7>;
+mediatek,eye-term = <0x1>;
+mediatek,rev6 = <0x2>;
+mediatek,discth = <0xC>;
+mediatek,eye-vrt-host = <0x7>;
+mediatek,eye-term-host = <0x0>;
+mediatek,rev6-host = <0x2>;
+};
+};
+fragment@31 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+#address-cells = <0x1>;
+#size-cells = <0x0>;
+clock-frequency = <0x61A80>;
+mediatek,use-open-drain;
+usb_type_c@4e {
+	compatible = "mediatek,usb_type_c";
+	reg = <0x4E>;
+	status = "okay";
+	rt-tcpc,name = "type_c_port0";
+	rt-tcpc,role_def = <0x5>;
+	rt-tcpc,rp_level = <0x2>;
+	rt-tcpc,vconn_supply = <0x1>;
+	rt-tcpc,notifier_supply_num = <0x3>;
+	rt1711pd,intr_gpio = <0xFFFFFFFF 0x45 0x0>;
+	rt1711pd,intr_gpio_num = <0x45>;
+	phandle = <0x64>;
+	pd-data {
+	pd,vid = <0x29CF>;
+	pd,pid = <0x1711>;
+	pd,source-cap-ext = <0x171129CF 0x0 0x0 0x0 0x0 0x2000000>;
+	pd,mfrs = "RichtekTCPC";
+	pd,charging_policy = <0x31>;
+	pd,source-pdo-size = <0x2>;
+	pd,source-pdo-data = <0x19032 0x190C8>;
+	pd,sink-pdo-size = <0x1>;
+	pd,sink-pdo-data = <0x190C8>;
+	pd,id-vdo-size = <0x6>;
+	pd,id-vdo-data = <0xD14029CF 0x0 0x17110000 0x41800000 0x0 0x21800000>;
+	bat,nr = <0x1>;
+	pd,country_nr = <0x0>;
+	bat-info0 {
+	bat,vid = <0x29CF>;
+	bat,pid = <0x1711>;
+	bat,mfrs = "bat1";
+	bat,design_cap = <0xBB8>;
+	};
+	};
+	dpm_caps {
+	local_dr_power;
+	local_dr_data;
+	local_usb_comm;
+	local_no_suspend;
+	local_vconn_supply;
+	attemp_enter_dp_mode;
+	attemp_discover_cable;
+	attemp_discover_id;
+	pr_check = <0x0>;
+	dr_check = <0x0>;
+	};
+	displayport {
+	1st_connection = "dfp_d";
+	2nd_connection = "dfp_d";
+	signal,dp_v13;
+	typec,receptacle;
+	ufp_d {
+	};
+	dfp_d {
+	pin_assignment,mode_c;
+	pin_assignment,mode_d;
+	pin_assignment,mode_e;
+	};
+	};
+};
+};
+};
+fragment@32 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+tran_battery {
+	compatible = "tran,chg_fun";
+	status = "okay";
+	bootmode = <0xFFFFFFFF>;
+	enable_pcb_tml;
+	otg_revercharge_limit_temp = <0x2A>;
+	pcb_temp_step_one = <0x9C40>;
+	pcb_cur_step_one = <0x1F4>;
+	pcb_temp_step_two = <0xABE0>;
+	pcb_cur_step_two = <0x1F4>;
+	pcb_min_chg_cur = <0xF4240>;
+	jeita_below_t0_chg_cur = <0x0>;
+	jeita_t0_to_t1_chg_cur = <0xF4240>;
+	jeita_t2_to_t3_chg_cur = <0x1E8480>;
+	jeita_t3_to_t4_chg_cur = <0x1E8480>;
+	jeita_above_t4_chg_cur = <0x0>;
+	jeita_below_t0_input_cur = <0x16E360>;
+	jeita_t0_to_t1_input_cur = <0x16E360>;
+	jeita_t2_to_t3_input_cur = <0x200B20>;
+	jeita_t3_to_t4_input_cur = <0x200B20>;
+	jeita_above_t4_input_cur = <0xF4240>;
+	phandle = <0x65>;
+};
+tran_battery_aging {
+	compatible = "tran,chg_aging";
+	status = "okay";
+	battery_aging_module0 = <0x0>;
+	battery_aging_module1 = <0x0>;
+	battery_aging_module2 = <0x0>;
+	battery_aging_module3 = <0x0>;
+	phandle = <0x66>;
+};
+tran_otg {
+	compatible = "tran,otg_fun";
+	pinctrl-names = "otg_gpio_low", "otg_gpio_high", "otg_dcp_low", "otg_dcp_high", "drvvbus_low", "drvvbus_high", "otg_ovp_low", "otg_ovp_high", "meta_gpio_low", "meta_gpio_high";
+	pinctrl-0 = <0x3F>;
+	pinctrl-1 = <0x40>;
+	pinctrl-2 = <0x41>;
+	pinctrl-3 = <0x42>;
+	pinctrl-4 = <0x43>;
+	pinctrl-5 = <0x44>;
+	pinctrl-6 = <0x45>;
+	pinctrl-7 = <0x46>;
+	pinctrl-8 = <0x47>;
+	pinctrl-9 = <0x48>;
+	support_otg_dcp;
+	phandle = <0x67>;
+};
+tran_auto_test {
+	compatible = "tran,auto_test";
+	status = "okay";
+	phandle = <0x68>;
+};
+};
+};
+fragment@33 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+otg_init {
+	phandle = <0x69>;
+	pins_cmd_dat {
+	pinmux = <0x1A00>;
+	slew-rate = <0x1>;
+	};
+};
+otg_low {
+	phandle = <0x3F>;
+	pins_cmd_dat {
+	pinmux = <0x1A00>;
+	slew-rate = <0x1>;
+	output-low;
+	};
+};
+otg_high {
+	phandle = <0x40>;
+	pins_cmd_dat {
+	pinmux = <0x1A00>;
+	slew-rate = <0x1>;
+	output-high;
+	};
+};
+odcp_low {
+	phandle = <0x41>;
+	pins_cmd_dat {
+	pinmux = <0x2A00>;
+	slew-rate = <0x1>;
+	output-low;
+	};
+};
+odcp_high {
+	phandle = <0x42>;
+	pins_cmd_dat {
+	pinmux = <0x2A00>;
+	slew-rate = <0x1>;
+	output-high;
+	};
+};
+59_low {
+	phandle = <0x43>;
+	pins_cmd_dat {
+	pinmux = <0x3B00>;
+	slew-rate = <0x1>;
+	output-low;
+	};
+};
+59_high {
+	phandle = <0x44>;
+	pins_cmd_dat {
+	pinmux = <0x3B00>;
+	slew-rate = <0x1>;
+	output-high;
+	};
+};
+58_low {
+	phandle = <0x45>;
+	pins_cmd_dat {
+	pinmux = <0x3A00>;
+	slew-rate = <0x1>;
+	output-low;
+	};
+};
+58_high {
+	phandle = <0x46>;
+	pins_cmd_dat {
+	pinmux = <0x3A00>;
+	slew-rate = <0x1>;
+	output-high;
+	};
+};
+meta_low {
+	phandle = <0x47>;
+	pins_cmd_dat {
+	pinmux = <0x1800>;
+	slew-rate = <0x1>;
+	output-low;
+	};
+};
+meta_high {
+	phandle = <0x48>;
+	pins_cmd_dat {
+	pinmux = <0x1800>;
+	slew-rate = <0x1>;
+	output-high;
+	};
+};
+};
+};
+fragment@34 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+pe20_ichg_level_threshold = <0xF4240>;
+ta_start_battery_soc = <0x0>;
+ta_stop_battery_soc = <0x5A>;
+min_charger_voltage = <0x4630C0>;
+cable_imp_threshold = <0x2BB>;
+vbat_cable_imp_threshold = <0x3B8260>;
+sc_input_current = <0x1E8480>;
+sc_charger_current = <0x2DC6C0>;
+dcs_input_current = <0x30D400>;
+dcs_chg1_charger_current = <0x16E360>;
+dcs_chg2_charger_current = <0x16E360>;
+dual_polling_ieoc = <0x6DDD0>;
+slave_mivr_diff = <0x186A0>;
+vbat_threshold = <0x10FE>;
+};
+};
+fragment@35 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+tc30_ichg_level_threshold = <0xF4240>;
+ta_start_battery_soc = <0x0>;
+ta_stop_battery_soc = <0x5A>;
+min_charger_voltage = <0x4630C0>;
+cable_imp_threshold = <0x2BB>;
+vbat_cable_imp_threshold = <0x3B8260>;
+sc_input_current = <0x1E8480>;
+sc_charger_current = <0x2DC6C0>;
+vbat_threshold = <0x1036>;
+};
+};
+fragment@36 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+hvdcp20_ichg_level_threshold = <0xF4240>;
+ta_start_battery_soc = <0x0>;
+ta_stop_battery_soc = <0x5A>;
+min_charger_voltage = <0x4630C0>;
+cable_imp_threshold = <0x2BB>;
+vbat_cable_imp_threshold = <0x3B8260>;
+sc_input_current = <0x1E8480>;
+sc_charger_current = <0x2DC6C0>;
+vbat_threshold = <0x1036>;
+};
+};
+fragment@37 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+compatible = "mediatek,charger";
+algorithm_name = "Basic";
+enable_sw_jeita;
+enable_pe_plus;
+enable_pe_2;
+enable_hvdcp20;
+enable_tc30;
+enable_pe_5;
+power_path_support;
+disable_pd_dual;
+multi_battery_cv;
+battery_cv = <0x445C00 0x445C00 0x445C00 0x445C00>;
+max_charger_voltage = <0x632EA0>;
+min_charger_voltage = <0x432380>;
+ffc_battery_cv = <0x445C00>;
+ffc_eoc = <0xD65B0>;
+non_ffc_eoc = <0x3D090>;
+min_charger_voltage_1 = <0x432380>;
+min_charger_voltage_2 = <0x401640>;
+max_dmivr_charger_current = <0x155CC0>;
+usb_charger_current_suspend = <0x0>;
+usb_charger_current_unconfigured = <0x11170>;
+usb_charger_current_configured = <0x7A120>;
+usb_charger_current = <0x7A120>;
+ac_charger_current = <0x2191C0>;
+ac_charger_input_current = <0x1E8480>;
+non_std_ac_charger_current = <0x124F80>;
+charging_host_charger_current = <0x16E360>;
+apple_1_0a_charger_current = <0x9EB10>;
+apple_2_1a_charger_current = <0xC3500>;
+ta_ac_charger_current = <0x2DC6C0>;
+jeita_temp_above_t4_cv = <0x3F52F0 0x3F52F0 0x3F52F0 0x3F52F0>;
+jeita_temp_t3_to_t4_cv = <0x3F52F0 0x3F52F0 0x3F52F0 0x3F52F0>;
+jeita_temp_t2_to_t3_cv = <0x43E6D0 0x43E6D0 0x43E6D0 0x43E6D0>;
+jeita_temp_t1_to_t2_cv = <0x43E6D0 0x43E6D0 0x43E6D0 0x43E6D0>;
+jeita_temp_t0_to_t1_cv = <0x43E6D0 0x43E6D0 0x43E6D0 0x43E6D0>;
+jeita_temp_below_t0_cv = <0x43E6D0 0x43E6D0 0x43E6D0 0x43E6D0>;
+temp_t4_thres = <0x37>;
+temp_t4_thres_minus_x_degree = <0x33>;
+temp_t3_thres = <0x30>;
+temp_t3_thres_minus_x_degree = <0x2F>;
+temp_t2_thres = <0xF>;
+temp_t2_thres_plus_x_degree = <0x10>;
+temp_t1_thres = <0x1>;
+temp_t1_thres_plus_x_degree = <0x1>;
+temp_t0_thres = <0x1>;
+temp_t0_thres_plus_x_degree = <0x1>;
+temp_neg_10_thres = <0x2>;
+enable_min_charge_temp;
+min_charge_temp = <0x0>;
+min_charge_temp_plus_x_degree = <0x1>;
+max_charge_temp = <0x35>;
+max_charge_temp_minus_x_degree = <0x34>;
+ta_9v_support;
+pe_ichg_level_threshold = <0xF4240>;
+ta_ac_12v_input_current = <0x1E8480>;
+ta_ac_9v_input_current = <0x1E8480>;
+ta_ac_7v_input_current = <0x1E8480>;
+pe20_ichg_level_threshold = <0xF4240>;
+ta_start_battery_soc = <0x0>;
+ta_stop_battery_soc = <0x5A>;
+high_temp_to_leave_pe40 = <0x2E>;
+high_temp_to_enter_pe40 = <0x27>;
+low_temp_to_leave_pe40 = <0xA>;
+low_temp_to_enter_pe40 = <0x10>;
+pe40_single_charger_input_current = <0x2DC6C0>;
+pe40_single_charger_current = <0x2DC6C0>;
+pe40_dual_charger_input_current = <0x2DC6C0>;
+pe40_dual_charger_chg1_current = <0x1E8480>;
+pe40_dual_charger_chg2_current = <0x1E8480>;
+pe40_stop_battery_soc = <0x50>;
+pe40_r_cable_1a_lower = <0x206>;
+pe40_r_cable_2a_lower = <0x17F>;
+pe40_r_cable_3a_lower = <0xF5>;
+chg1_ta_ac_charger_current = <0x16E360>;
+chg2_ta_ac_charger_current = <0x16E360>;
+slave_mivr_diff = <0x186A0>;
+dual_polling_ieoc = <0x6DDD0>;
+cable_imp_threshold = <0x2BB>;
+vbat_cable_imp_threshold = <0x3B8260>;
+bif_threshold1 = <0x40D990>;
+bif_threshold2 = <0x419CE0>;
+bif_cv_under_threshold2 = <0x43E6D0>;
+pd_vbus_low_bound = <0x4C4B40>;
+pd_vbus_upper_bound = <0x4C4B40>;
+pd_ichg_level_threshold = <0xF4240>;
+pd_stop_battery_soc = <0x50>;
+ibus_err = <0xE>;
+vsys_watt = <0x4C4B40>;
+max_charging_time = <0x11940>;
+};
+};
+fragment@38 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+compatible = "mediatek,lk_charger";
+enable_anime;
+enable_pe_plus;
+enable_pd20_reset;
+power_path_support;
+max_charger_voltage = <0x632EA0>;
+fast_charge_voltage = <0x2625A0>;
+usb_charger_current = <0x7A120>;
+ac_charger_current = <0x16E360>;
+ac_charger_input_current = <0x16E360>;
+non_std_ac_charger_current = <0x7A120>;
+charging_host_charger_current = <0x16E360>;
+ta_ac_charger_current = <0x2DC6C0>;
+pd_charger_current = <0x7A120>;
+cur_threshold = <0x7A120>;
+temp_t4_threshold = <0x32>;
+temp_t3_threshold = <0x2D>;
+temp_t2_threshold = <0xF>;
+temp_t1_threshold = <0x0>;
+};
+};
+fragment@39 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+#address-cells = <0x1>;
+#size-cells = <0x0>;
+hl7138_slave@66 {
+	compatible = "richtek,hl7138";
+	status = "okay";
+	reg = <0x66>;
+	rm_name = "hl7138";
+	rm_slave_addr = [66];
+	hl7138,intr-gpios = <0xFFFFFFFF 0x0 0x0>;
+	standalone {
+	chg_name = "secondary_dvchg";
+	vbatovp = <0x456D70>;
+	ibatocp = <0x6C5660>;
+	vbusovp = <0xA7D8C0>;
+	ibusocp = <0x40D990>;
+	vacovp = <0xA7D8C0>;
+	wdt = <0x1C9C380>;
+	ibat_rsense = <0x1>;
+	gpp_conf = <0x0>;
+	vbat_reg_dis;
+	ibat_reg_dis;
+	iin_reg_dis;
+	track_ov_dis;
+	track_uv_dis;
+	vbatovp_dis;
+	ibatocp_dis;
+	ibusocp_dis;
+	};
+	slave {
+	chg_name = "secondary_dvchg";
+	vbatovp = <0x44AA20>;
+	ibatocp = <0x5D1420>;
+	vbusovp = <0x989680>;
+	ibusocp = <0x40D990>;
+	vacovp = <0xA7D8C0>;
+	wdt = <0x1C9C380>;
+	ibat_rsense = <0x1>;
+	state_chg_i_masked = <0x0>;
+	reg_i_masked = <0x0>;
+	ts_temp_i_masked = <0x0>;
+	v_ok_i_masked = <0x0>;
+	cur_i_masked = <0x0>;
+	short_i_masked = <0x0>;
+	wdog_i_masked = <0x0>;
+	protocol_i_masked = <0x0>;
+	vbat_reg_dis;
+	ibat_reg_dis;
+	iin_reg_dis;
+	track_ov_dis;
+	track_uv_dis;
+	ibatocp_dis;
+	tsbusotp_dis;
+	tsbatotp_dis;
+	tsbusadc_dis;
+	tsbatadc_dis;
+	};
+};
+};
+};
+fragment@40 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+#address-cells = <0x1>;
+#size-cells = <0x0>;
+hl7138_master@55 {
+	compatible = "richtek,hl7139";
+	status = "okay";
+	reg = <0x55>;
+	rm_name = "hl7139";
+	rm_slave_addr = [55];
+	hl7138,intr-gpios = <0xFFFFFFFF 0x8 0x0>;
+	standalone {
+	chg_name = "primary_dvchg";
+	vbatovp = <0x456D70>;
+	ibatocp = <0x6C5660>;
+	vbusovp = <0xA7D8C0>;
+	ibusocp = <0x40D990>;
+	vacovp = <0xA7D8C0>;
+	wdt = <0x1C9C380>;
+	ibat_rsense = <0x1>;
+	gpp_conf = <0x0>;
+	protocol_i_masked;
+	vbat_reg_dis;
+	ibat_reg_dis;
+	iin_reg_dis;
+	track_ov_dis;
+	track_uv_dis;
+	vbatovp_dis;
+	ibatocp_dis;
+	ibusocp_dis;
+	};
+	master {
+	chg_name = "primary_dvchg";
+	vbatovp = <0x44AA20>;
+	ibatocp = <0x5D1420>;
+	vbusovp = <0xA7D8C0>;
+	ibusocp = <0x40D990>;
+	vacovp = <0xA7D8C0>;
+	wdt = <0x1C9C380>;
+	ibat_rsense = <0x1>;
+	state_chg_i_masked = <0x0>;
+	reg_i_masked = <0x0>;
+	ts_temp_i_masked = <0x0>;
+	v_ok_i_masked = <0x0>;
+	cur_i_masked = <0x0>;
+	short_i_masked = <0x0>;
+	wdog_i_masked = <0x0>;
+	protocol_i_masked;
+	vbat_reg_dis;
+	ibat_reg_dis;
+	iin_reg_dis;
+	track_ov_dis;
+	track_uv_dis;
+	ibatocp_dis;
+	tsbusotp_dis;
+	tsbatotp_dis;
+	tsbusadc_dis;
+	tsbatadc_dis;
+	};
+};
+};
+};
+fragment@41 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+hl7138_slave@54 {
+	compatible = "richtek,hl7139";
+	status = "okay";
+	reg = <0x54>;
+	rm_name = "hl7139_slave";
+	rm_slave_addr = [54];
+	hl7138,intr-gpios = <0xFFFFFFFF 0x0 0x0>;
+	standalone {
+	chg_name = "secondary_dvchg";
+	vbatovp = <0x456D70>;
+	ibatocp = <0x6C5660>;
+	vbusovp = <0xA7D8C0>;
+	ibusocp = <0x40D990>;
+	vacovp = <0xA7D8C0>;
+	wdt = <0x1C9C380>;
+	ibat_rsense = <0x1>;
+	gpp_conf = <0x0>;
+	protocol_i_masked;
+	leve_shift_disable;
+	vbat_reg_dis;
+	ibat_reg_dis;
+	iin_reg_dis;
+	track_ov_dis;
+	track_uv_dis;
+	vbatovp_dis;
+	ibatocp_dis;
+	ibusocp_dis;
+	};
+	slave {
+	chg_name = "secondary_dvchg";
+	vbatovp = <0x44AA20>;
+	ibatocp = <0x5D1420>;
+	vbusovp = <0x989680>;
+	ibusocp = <0x40D990>;
+	vacovp = <0xA7D8C0>;
+	wdt = <0x1C9C380>;
+	ibat_rsense = <0x1>;
+	state_chg_i_masked = <0x0>;
+	reg_i_masked = <0x0>;
+	ts_temp_i_masked = <0x0>;
+	v_ok_i_masked = <0x0>;
+	cur_i_masked = <0x0>;
+	short_i_masked = <0x0>;
+	wdog_i_masked = <0x0>;
+	protocol_i_masked;
+	vbat_reg_dis;
+	ibat_reg_dis;
+	iin_reg_dis;
+	track_ov_dis;
+	track_uv_dis;
+	ibatocp_dis;
+	tsbusotp_dis;
+	tsbatotp_dis;
+	tsbusadc_dis;
+	tsbatadc_dis;
+	};
+};
+};
+};
+fragment@42 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+compatible = "mediatek,charger,pe5";
+charger = <0x49>;
+gauge = <0xFFFFFFFF>;
+polling_interval = <0x2710>;
+ta_cv_ss_repeat_tmin = <0x19>;
+vbat_cv = <0x1180>;
+start_soc_min = <0x0>;
+start_soc_max = <0x5F>;
+start_vbat_max = <0x1130>;
+idvchg_term = <0x1F4>;
+idvchg_step = <0x32>;
+ita_level = <0xBB8 0x9C4 0x7D0 0x5DC>;
+rcable_level = <0xFA 0x12C 0x177 0x1F4>;
+ita_level_dual = <0x1130 0xE74 0xD48 0xBB8>;
+rcable_level_dual = <0xE6 0x15E 0x1C2 0x226>;
+idvchg_ss_init = <0x3E8>;
+idvchg_ss_step = <0xFA>;
+idvchg_ss_step1 = <0x64>;
+idvchg_ss_step2 = <0x32>;
+idvchg_ss_step1_vbat = <0xFA0>;
+idvchg_ss_step2_vbat = <0x1068>;
+ta_blanking = <0x190>;
+swchg_aicr = <0x0>;
+swchg_ichg = <0x4B0>;
+swchg_aicr_ss_init = <0x190>;
+swchg_aicr_ss_step = <0xC8>;
+swchg_off_vbat = <0x109A>;
+force_ta_cv_vbat = <0x109A>;
+chg_time_max = <0x2328>;
+tta_level_def = <0x0 0x0 0x0 0x0 0x19 0x46 0x50 0x5A 0x5F>;
+tta_curlmt = <0x0 0x0 0x0 0x0 0x0 0x96 0x12C 0x1C2 0xFFFFFFFF>;
+tta_recovery_area = <0x3>;
+tbat_level_def = <0xF 0xF 0xF 0xF 0x19 0x2A 0x2B 0x2C 0x2D>;
+tbat_curlmt = <0xFFFFFFFF 0xFFFFFFFF 0xFFFFFFFF 0x2EE 0x0 0x15E 0x1F4 0x2EE 0xFFFFFFFF>;
+tbat_recovery_area = <0x3>;
+tdvchg_level_def = <0x0 0x0 0x0 0x5 0x19 0x46 0x4B 0x50 0x55>;
+tdvchg_curlmt = <0xFFFFFFFF 0xFFFFFFFF 0xFFFFFFFF 0x12C 0x0 0x96 0x12C 0x1C2 0xFFFFFFFF>;
+tdvchg_recovery_area = <0x3>;
+tswchg_level_def = <0x0 0x0 0x0 0x5 0x19 0x41 0x46 0x4B 0x50>;
+tswchg_curlmt = <0xFFFFFFFF 0xFFFFFFFF 0xFFFFFFFF 0xC8 0x0 0xC8 0x12C 0x190 0xFFFFFFFF>;
+tswchg_recovery_area = <0x3>;
+tpcb_level_def = <0x0 0x0 0x0 0x0 0x19 0x29 0x2A 0x2B 0x5A>;
+tpcb_curlmt = <0x0 0x0 0x0 0x0 0x0 0x1F4 0x3E8 0x672 0xFFFFFFFF>;
+ifod_threshold = <0xC8>;
+rsw_min = <0x14>;
+ircmp_rbat = <0x28>;
+ircmp_vclamp = <0x0>;
+vta_cap_min = <0x1A90>;
+vta_cap_max = <0x2904>;
+ita_cap_min = <0x3E8>;
+ibat_max = <0x1B58>;
+cv_reduce_step = <0x3>;
+support_ta = "rfc_adapter", "pca_ta_pps", "pd_adapter";
+project_power = <0x2D>;
+allow_not_check_ta_status;
+vbat_threshold = <0x1036>;
+rechg_ab_h = <0x29 0xFFFFFFFF 0xFFFFFFFF 0xFFFFFFFF 0xFFFFFFFF 0xFFFFFFFF>;
+rechg_ab_l = <0x11 0xFFFFFFFF 0xFFFFFFFF 0xFFFFFFFF 0xFFFFFFFF 0xFFFFFFFF>;
+dv2_ab_dev = <0x0 0x0 0x0 0x0 0x0 0x0>;
+dv2_ffc_vbat = <0x1068 0x1180 0x1180 0x1180 0x1180>;
+dv2_ffc_ibat = <0x1130 0xBB8 0xBB8 0xBB8 0xBB8>;
+dv2_ffc_vbat_low = <0x1068 0x1068 0x1068 0x1068>;
+dv2_ffc_ibat_low = <0x1130 0x1130 0x1130 0x1130>;
+dv2_ffc_vbat_mid = <0x1162 0x1162 0x1162 0x1162>;
+dv2_ffc_ibat_mid = <0xC76 0xC76 0xC76 0xC76>;
+dv2_ffc_vbat_high = <0x119E 0x119E 0x119E 0x119E>;
+dv2_ffc_ibat_high = <0x910 0x91A 0x910 0x910>;
+dv2_ffc_vbat_high_ext1 = <0x1180 0x1180 0x1180 0x1180>;
+dv2_ffc_ibat_high_ext1 = <0xBB8 0xBB8 0xBB8 0xBB8>;
+dv2_ffc_vbat_high_ext2 = <0x1180 0x1180 0x1180 0x1180>;
+dv2_ffc_ibat_high_ext2 = <0xBB8 0xBB8 0xBB8 0xBB8>;
+dv2_ffc_vbat_low_lt = <0x1068 0x1068 0x1068 0x1068>;
+dv2_ffc_ibat_low_lt = <0x1130 0x1130 0x1130 0x1130>;
+dv2_ffc_vbat_mid_lt = <0x1162 0x1162 0x1162 0x1162>;
+dv2_ffc_ibat_mid_lt = <0xC76 0xC76 0xC76 0xC76>;
+dv2_ffc_vbat_high_lt = <0x119E 0x119E 0x119E 0x119E>;
+dv2_ffc_ibat_high_lt = <0x910 0x91A 0x910 0x910>;
+dv2_ffc_vbat_high_ext1_lt = <0x1180 0x1180 0x1180 0x1180>;
+dv2_ffc_ibat_high_ext1_lt = <0xBB8 0xBB8 0xBB8 0xBB8>;
+dv2_ffc_vbat_high_ext2_lt = <0x1180 0x1180 0x1180 0x1180>;
+dv2_ffc_ibat_high_ext2_lt = <0xBB8 0xBB8 0xBB8 0xBB8>;
+};
+};
+fragment@43 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+usb_switch {
+	compatible = "tran,usb_switch";
+	switch_built_in_ic;
+	switch_built_in_ic_half;
+	pinctrl-names = "dv2_usb_switch_gpio_init1", "dv2_usb_switch_gpio_high1", "dv2_usb_switch_gpio_low1", "dv2_usb_switch_gpio_init2", "dv2_usb_switch_gpio_high2", "dv2_usb_switch_gpio_low2";
+	pinctrl-0 = <0x4A>;
+	pinctrl-1 = <0x4B>;
+	pinctrl-2 = <0x4C>;
+	pinctrl-3 = <0x4D>;
+	pinctrl-4 = <0x4E>;
+	pinctrl-5 = <0x4F>;
+	status = "okay";
+	phandle = <0x6A>;
+};
+pca_rfc_ta {
+	compatible = "richtek,pca_rfc_ta";
+	status = "okay";
+	adapter_name = "rfc_adapter";
+	vta_step = <0x14>;
+	ita_step = <0x1E>;
+	ita_gap_per_vstep = <0x14>;
+	ita_gap_cv_mode = <0x64>;
+	pwr_lmt;
+	support_meas_cap;
+	support_status;
+};
+};
+};
+fragment@44 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+dualdefault1 {
+	phandle = <0x4A>;
+};
+dv2_high1 {
+	phandle = <0x4B>;
+	pins_cmd_dat {
+	pinmux = <0x9B00>;
+	slew-rate = <0x1>;
+	output-high;
+	};
+};
+dv2_low1 {
+	phandle = <0x4C>;
+	pins_cmd_dat {
+	pinmux = <0x9B00>;
+	slew-rate = <0x1>;
+	output-low;
+	};
+};
+dualdefault2 {
+	phandle = <0x4D>;
+};
+dv2_high2 {
+	phandle = <0x4E>;
+	pins_cmd_dat {
+	pinmux = <0x9B00>;
+	slew-rate = <0x1>;
+	output-high;
+	};
+};
+dv2_low2 {
+	phandle = <0x4F>;
+	pins_cmd_dat {
+	pinmux = <0x9B00>;
+	slew-rate = <0x1>;
+	output-low;
+	};
+};
+};
+};
+fragment@45 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+clock-frequency = <0x186A0>;
+rfc_ta@1b {
+	compatible = "richtek,rfc_ta";
+	reg = <0x1B>;
+	status = "okay";
+};
+};
+};
+fragment@46 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+#address-cells = <0x1>;
+#size-cells = <0x0>;
+rt-swchg@53 {
+	compatible = "richtek,swchg";
+	reg = <0x53>;
+	status = "okay";
+	interrupts-extended = <0xFFFFFFFF 0x4 0x2>;
+	phys = <0xFFFFFFFF 0x3>;
+	phy-names = "usb2-phy";
+	usb = <0xFFFFFFFF>;
+	hvdcp20_dp_gpio = <0xFFFFFFFF 0x31 0x0>;
+	tc30_dm_gpio = <0xFFFFFFFF 0x9C 0x0>;
+	phandle = <0x49>;
+	rt9471 {
+	chg_name = "primary_chg";
+	chg_alias_name = "rt9471_chg";
+	rm-dev-addr = [53];
+	rm-name = "rt9471";
+	interrupt-names = "wdt", "chg_mivr", "bc12_done", "vac_ov", "otg_fault", "chg_rdy", "chg_done", "aicc_done", "pe_done", "chg_tout", "rechg", "chg_batov";
+	charger = <0x49>;
+	vac_ovp = <0xD59F80>;
+	mivr = <0x432380>;
+	aicr = <0x7A120>;
+	cv = <0x445C00>;
+	ichg = <0xF4240>;
+	ieoc = <0x30D40>;
+	safe_tmr = <0xA>;
+	wdt = <0x28>;
+	mivr_track = <0x0>;
+	bc12_sel = <0x0>;
+	en_safe_tmr;
+	en_te;
+	en_qon_rst;
+	bootmode = <0xFFFFFFFF>;
+	usb-otg-vbus {
+	regulator-compatible = "usb-otg-vbus";
+	regulator-name = "usb-otg-vbus";
+	regulator-min-microvolt = <0x4A0150>;
+	regulator-max-microvolt = <0x50DF20>;
+	regulator-min-microamp = <0x7A120>;
+	regulator-max-microamp = <0x124F80>;
+	phandle = <0x6B>;
+	};
+	};
+};
+};
+};
+fragment@47 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+compatible = "mediatek,extcon-usb";
+charger = <0x49>;
+status = "okay";
+};
+};
+fragment@48 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+bc12 = <0x49>;
+bc12_sel = <0x0>;
+status = "okay";
+};
+};
+fragment@49 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+charger = <0x49>;
+};
+};
+fragment@50 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+charger = <0x49>;
+};
+};
+fragment@51 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+adc_channel@ {
+	compatible = "mediatek,adc_channel";
+	mediatek,adc_fdd_rf_params_dynamic_custom_ch = <0x2>;
+	status = "okay";
+};
+};
+};
+fragment@52 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+GPIO_SIM1_HOT_PLUG = <0xFFFFFFFF 0x17 0x0>;
+GPIO_SIM1_SCLK = <0xFFFFFFFF 0x4D 0x0>;
+GPIO_SIM1_SRST = <0xFFFFFFFF 0x4E 0x0>;
+GPIO_SIM1_SIO = <0xFFFFFFFF 0x4F 0x0>;
+GPIO_SIM2_SCLK = <0xFFFFFFFF 0x50 0x0>;
+GPIO_SIM2_SRST = <0xFFFFFFFF 0x51 0x0>;
+GPIO_SIM2_SIO = <0xFFFFFFFF 0x52 0x0>;
+};
+};
+fragment@53 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+gpio_init_default = <0x0 0x0 0x0 0x0 0x1 0x1 0x1 0x1 0x0 0x0 0x0 0x1 0x0 0x0 0x2 0x0 0x0 0x0 0x1 0x0 0x1 0x3 0x0 0x0 0x0 0x1 0x0 0x1 0x4 0x0 0x0 0x0 0x1 0x1 0x1 0x5 0x0 0x0 0x0 0x0 0x0 0x0 0x6 0x0 0x1 0x0 0x1 0x0 0x0 0x7 0x0 0x0 0x0 0x1 0x1 0x1 0x8 0x0 0x0 0x0 0x1 0x1 0x1 0x9 0x0 0x0 0x0 0x1 0x1 0x1 0xA 0x0 0x1 0x0 0x1 0x0 0x1 0xB 0x0 0x0 0x0 0x1 0x1 0x1 0xC 0x0 0x0 0x0 0x0 0x0 0x1 0xD 0x0 0x0 0x0 0x1 0x0 0x0 0xE 0x0 0x0 0x0 0x1 0x1 0x0 0xF 0x0 0x1 0x0 0x1 0x0 0x0 0x10 0x0 0x1 0x0 0x1 0x0 0x0 0x11 0x0 0x0 0x0 0x1 0x0 0x0 0x12 0x0 0x1 0x0 0x1 0x0 0x0 0x13 0x0 0x1 0x0 0x1 0x0 0x0 0x14 0x0 0x1 0x0 0x1 0x0 0x0 0x15 0x0 0x1 0x0 0x1 0x0 0x0 0x16 0x0 0x1 0x0 0x1 0x0 0x0 0x17 0x1 0x0 0x0 0x1 0x1 0x0 0x18 0x0 0x1 0x0 0x1 0x0 0x0 0x19 0x0 0x1 0x0 0x1 0x0 0x1 0x1A 0x0 0x1 0x0 0x1 0x0 0x1 0x1B 0x1 0x0 0x0 0x1 0x0 0x1 0x1C 0x1 0x0 0x0 0x1 0x1 0x1 0x1D 0x1 0x0 0x0 0x0 0x0 0x1 0x1E 0x1 0x1 0x0 0x1 0x0 0x0 0x1F 0x1 0x1 0x0 0x1 0x0 0x0 0x20 0x1 0x1 0x0 0x1 0x0 0x0 0x21 0x1 0x0 0x0 0x1 0x0 0x0 0x22 0x1 0x0 0x0 0x1 0x1 0x0 0x23 0x1 0x0 0x0 0x1 0x1 0x0 0x24 0x1 0x0 0x0 0x1 0x0 0x0 0x25 0x1 0x0 0x0 0x1 0x0 0x0 0x26 0x2 0x0 0x0 0x0 0x0 0x1 0x27 0x2 0x0 0x0 0x0 0x0 0x1 0x28 0x2 0x0 0x0 0x0 0x0 0x1 0x29 0x2 0x0 0x0 0x1 0x0 0x1 0x2A 0x0 0x1 0x0 0x1 0x0 0x0 0x2B 0x0 0x1 0x0 0x0 0x0 0x0 0x2C 0x0 0x1 0x0 0x1 0x0 0x0 0x2D 0x4 0x0 0x0 0x0 0x0 0x0 0x2E 0x0 0x1 0x0 0x1 0x0 0x1 0x2F 0x0 0x1 0x0 0x1 0x0 0x0 0x30 0x0 0x1 0x0 0x1 0x0 0x0 0x31 0x0 0x1 0x0 0x1 0x0 0x0 0x32 0x0 0x1 0x0 0x1 0x0 0x1 0x33 0x0 0x1 0x0 0x0 0x0 0x1 0x34 0x0 0x1 0x0 0x1 0x0 0x1 0x35 0x2 0x0 0x0 0x1 0x0 0x1 0x36 0x0 0x1 0x0 0x1 0x0 0x0 0x37 0x0 0x1 0x0 0x1 0x0 0x0 0x38 0x0 0x1 0x0 0x1 0x0 0x0 0x39 0x0 0x0 0x0 0x1 0x0 0x0 0x3A 0x0 0x1 0x0 0x1 0x0 0x0 0x3B 0x0 0x1 0x0 0x1 0x0 0x0 0x3C 0x0 0x1 0x0 0x1 0x0 0x0 0x3D 0x0 0x0 0x0 0x1 0x0 0x0 0x3E 0x0 0x1 0x1 0x1 0x0 0x0 0x3F 0x0 0x0 0x0 0x1 0x0 0x0 0x40 0x0 0x0 0x0 0x1 0x0 0x1 0x41 0x0 0x0 0x0 0x1 0x0 0x0 0x42 0x1 0x0 0x0 0x1 0x1 0x0 0x43 0x1 0x0 0x0 0x1 0x1 0x0 0x44 0x5 0x0 0x0 0x1 0x0 0x0 0x45 0x0 0x0 0x0 0x1 0x1 0x1 0x4D 0x1 0x0 0x0 0x0 0x0 0x1 0x4E 0x1 0x0 0x0 0x0 0x0 0x1 0x4F 0x1 0x0 0x0 0x1 0x1 0x1 0x50 0x1 0x0 0x0 0x0 0x0 0x1 0x51 0x1 0x0 0x0 0x0 0x0 0x1 0x52 0x1 0x0 0x0 0x1 0x1 0x1 0x53 0x1 0x0 0x0 0x1 0x0 0x1 0x54 0x1 0x0 0x0 0x1 0x0 0x1 0x55 0x0 0x1 0x0 0x1 0x0 0x1 0x56 0x1 0x0 0x0 0x1 0x0 0x0 0x57 0x1 0x0 0x0 0x1 0x0 0x0 0x58 0x1 0x0 0x0 0x1 0x0 0x0 0x59 0x1 0x0 0x0 0x1 0x0 0x0 0x5A 0x1 0x0 0x0 0x1 0x0 0x0 0x5B 0x1 0x0 0x0 0x1 0x0 0x0 0x5C 0x1 0x0 0x0 0x1 0x0 0x0 0x5D 0x1 0x0 0x0 0x1 0x0 0x0 0x5E 0x1 0x0 0x0 0x1 0x0 0x0 0x5F 0x0 0x0 0x0 0x1 0x0 0x0 0x60 0x1 0x0 0x0 0x1 0x0 0x0 0x61 0x1 0x0 0x0 0x1 0x0 0x0 0x62 0x1 0x0 0x0 0x1 0x0 0x0 0x63 0x0 0x0 0x0 0x1 0x0 0x0 0x64 0x1 0x0 0x0 0x1 0x0 0x0 0x65 0x1 0x0 0x0 0x1 0x0 0x0 0x66 0x1 0x0 0x0 0x1 0x0 0x0 0x67 0x0 0x0 0x0 0x1 0x0 0x0 0x68 0x0 0x0 0x0 0x1 0x0 0x0 0x69 0x0 0x0 0x0 0x1 0x0 0x0 0x6A 0x0 0x0 0x0 0x1 0x0 0x0 0x6B 0x0 0x0 0x0 0x1 0x0 0x0 0x6C 0x0 0x0 0x0 0x1 0x0 0x0 0x6D 0x0 0x0 0x0 0x1 0x0 0x0 0x6E 0x0 0x0 0x0 0x1 0x0 0x0 0x6F 0x0 0x0 0x0 0x1 0x0 0x0 0x70 0x1 0x0 0x0 0x1 0x0 0x0 0x71 0x1 0x0 0x0 0x1 0x0 0x0 0x72 0x1 0x0 0x0 0x1 0x0 0x0 0x73 0x1 0x0 0x0 0x1 0x0 0x0 0x74 0x0 0x0 0x0 0x1 0x0 0x0 0x75 0x0 0x0 0x0 0x1 0x0 0x0 0x76 0x0 0x0 0x0 0x1 0x0 0x0 0x77 0x0 0x0 0x0 0x1 0x0 0x0 0x78 0x0 0x0 0x0 0x1 0x0 0x0 0x79 0x0 0x0 0x0 0x1 0x0 0x0 0x7A 0x1 0x0 0x0 0x0 0x0 0x0 0x7B 0x1 0x0 0x0 0x0 0x0 0x0 0x7C 0x1 0x0 0x0 0x1 0x0 0x0 0x7D 0x1 0x0 0x0 0x1 0x0 0x0 0x7E 0x1 0x0 0x0 0x1 0x0 0x0 0x7F 0x1 0x0 0x0 0x1 0x0 0x0 0x80 0x1 0x0 0x0 0x1 0x0 0x0 0x81 0x1 0x0 0x0 0x1 0x0 0x0 0x82 0x1 0x0 0x0 0x1 0x1 0x1 0x83 0x1 0x0 0x0 0x1 0x1 0x1 0x84 0x2 0x0 0x0 0x1 0x1 0x0 0x85 0x2 0x0 0x0 0x1 0x1 0x0 0x86 0x1 0x0 0x0 0x1 0x1 0x1 0x87 0x1 0x0 0x0 0x1 0x1 0x1 0x88 0x1 0x0 0x0 0x1 0x1 0x1 0x89 0x1 0x0 0x0 0x1 0x1 0x1 0x8A 0x1 0x0 0x0 0x1 0x1 0x1 0x8B 0x1 0x0 0x0 0x1 0x1 0x1 0x8C 0x1 0x0 0x0 0x1 0x1 0x1 0x8D 0x1 0x0 0x0 0x1 0x1 0x1 0x8E 0x1 0x0 0x0 0x1 0x1 0x1 0x8F 0x1 0x0 0x0 0x1 0x1 0x1 0x90 0x1 0x0 0x0 0x1 0x1 0x1 0x91 0x1 0x0 0x0 0x1 0x1 0x1 0x92 0x1 0x0 0x0 0x1 0x1 0x1 0x93 0x1 0x0 0x0 0x1 0x1 0x1 0x94 0x1 0x0 0x0 0x1 0x1 0x1 0x95 0x1 0x0 0x0 0x1 0x1 0x1 0x96 0x0 0x1 0x0 0x1 0x0 0x1 0x97 0x0 0x1 0x0 0x1 0x0 0x1 0x98 0x0 0x1 0x0 0x1 0x0 0x1 0x99 0x0 0x0 0x0 0x1 0x0 0x1 0x9A 0x0 0x1 0x0 0x1 0x0 0x1 0x9B 0x0 0x1 0x0 0x1 0x0 0x1 0x9C 0x0 0x1 0x0 0x1 0x0 0x1 0x9D 0x0 0x1 0x0 0x1 0x0 0x1 0x9E 0x6 0x0 0x0 0x1 0x0 0x0 0x9F 0x0 0x1 0x0 0x1 0x0 0x0 0xA0 0x1 0x0 0x0 0x0 0x0 0x1 0xA1 0x1 0x0 0x0 0x0 0x0 0x1 0xA2 0x1 0x0 0x0 0x0 0x0 0x1 0xA3 0x1 0x0 0x0 0x1 0x0 0x1 0xA4 0x1 0x0 0x0 0x0 0x0 0x1 0xA5 0x1 0x0 0x0 0x0 0x0 0x1 0xA6 0x1 0x0 0x0 0x0 0x0 0x1 0xA7 0x1 0x0 0x0 0x1 0x0 0x1 0xA8 0x1 0x0 0x0 0x0 0x0 0x0 0xA9 0x1 0x0 0x0 0x0 0x0 0x1 0xAA 0x1 0x0 0x0 0x0 0x0 0x1 0xAB 0x1 0x0 0x0 0x0 0x0 0x1 0xAC 0x1 0x0 0x0 0x0 0x0 0x1 0xAD 0x1 0x0 0x0 0x1 0x0 0x1 0xAE 0x1 0x0 0x0 0x1 0x0 0x1 0xAF 0x1 0x0 0x0 0x1 0x0 0x1 0xB0 0x1 0x0 0x0 0x1 0x0 0x1 0xB1 0x0 0x0 0x0 0x1 0x0 0x0 0xB2 0x0 0x0 0x0 0x1 0x0 0x0 0xB3 0x0 0x0 0x0 0x1 0x0 0x0 0xB4 0x0 0x0 0x0 0x1 0x0 0x0 0xB5 0x0 0x0 0x0 0x1 0x0 0x0 0xB6 0x0 0x0 0x0 0x1 0x0 0x0 0xB7 0x0 0x0 0x0 0x1 0x0 0x0 0xB8 0x0 0x0 0x0 0x1 0x0 0x0 0xB9 0x0 0x0 0x0 0x1 0x0 0x0 0xBA 0x1 0x0 0x0 0x1 0x1 0x1 0xBB 0x1 0x0 0x0 0x1 0x1 0x1 0xBC 0x0 0x0 0x0 0x1 0x0 0x0 0xBD 0x0 0x0 0x0 0x1 0x0 0x0 0xBE 0x0 0x0 0x0 0x1 0x0 0x0 0xBF 0x0 0x0 0x0 0x1 0x0 0x0 0xC0 0x0 0x0 0x0 0x1 0x0 0x0 0xC1 0x0 0x0 0x0 0x1 0x0 0x0 0xC2 0x0 0x0 0x0 0x1 0x0 0x0 0xC3 0x0 0x0 0x0 0x1 0x0 0x0 0xC4 0x0 0x0 0x0 0x1 0x0 0x0 0xC5 0x0 0x0 0x0 0x1 0x0 0x0 0xC6 0x0 0x0 0x0 0x1 0x0 0x0 0xC7 0x0 0x0 0x0 0x1 0x0 0x0 0xC8 0x0 0x0 0x0 0x1 0x0 0x0 0xC9 0x0 0x0 0x0 0x1 0x0 0x0 0xCA 0x0 0x0 0x0 0x1 0x0 0x0 0xCB 0x0 0x0 0x0 0x1 0x0 0x0 0xCC 0x0 0x0 0x0 0x1 0x0 0x0 0xCD 0x0 0x0 0x0 0x1 0x0 0x0 0xCE 0x0 0x0 0x0 0x1 0x0 0x0 0xCF 0x0 0x0 0x0 0x1 0x0 0x0 0xD0 0x0 0x0 0x0 0x1 0x0 0x0 0xD1 0x0 0x0 0x0 0x1 0x0 0x0 0xD2 0x0 0x0 0x0 0x1 0x0 0x0 0xD3 0x0 0x0 0x0 0x1 0x0 0x0 0xD4 0x0 0x0 0x0 0x1 0x0 0x0 0xD5 0x0 0x0 0x0 0x1 0x0 0x0 0xD6 0x0 0x0 0x0 0x1 0x0 0x0 0xD7 0x0 0x0 0x0 0x1 0x0 0x0 0xD8 0x0 0x0 0x0 0x1 0x0 0x0 0xD9 0x0 0x0 0x0 0x1 0x0 0x0 0xDA 0x0 0x0 0x0 0x1 0x0 0x0 0xDB 0x0 0x0 0x0 0x1 0x0 0x0 0xDC 0x0 0x0 0x0 0x1 0x0 0x0 0xDD 0x0 0x0 0x0 0x1 0x0 0x0>;
+};
+};
+fragment@54 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+interrupt-parent = <0xFFFFFFFF>;
+interrupts = <0x5 0x2>;
+status = "okay";
+};
+};
+fragment@55 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+interrupt-parent = <0xFFFFFFFF>;
+interrupts = <0x6 0x8>;
+status = "okay";
+};
+};
+fragment@56 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+interrupt-parent = <0xFFFFFFFF>;
+interrupts = <0x9 0x2>;
+status = "okay";
+};
+};
+fragment@57 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+interrupt-parent = <0xFFFFFFFF>;
+interrupts = <0x53 0x1>;
+status = "okay";
+};
+};
+fragment@58 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+compatible = "mediatek,md1_sim1_hot_plug_eint-eint";
+interrupts = <0x0 0x8>;
+debounce = <0x0 0x2710>;
+dedicated = <0x0 0x0>;
+src_pin = <0x0 0x1>;
+sockettype = <0x0 0x0>;
+status = "okay";
+};
+};
+fragment@59 {
+target = <0xFFFFFFFF>;
+__overlay__ {
+mediatek,key-debounce = <0x400>;
+mediatek,sw-pwrkey = <0x74>;
+mediatek,hw-pwrkey = <0x8>;
+mediatek,use-extend-type = <0x0>;
+mediatek,hw-map-num = <0x48>;
+mediatek,hw-init-map = <0x73 0x72 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0 0x0>;
+mediatek,pwrkey-eint-gpio = <0x0>;
+mediatek,pwkey-gpio-din = <0x0>;
+mediatek,hw-dl-key0 = <0x0>;
+mediatek,hw-dl-key1 = <0x1>;
+mediatek,hw-dl-key2 = <0x8>;
+mediatek,hw-recovery-key = <0x0>;
+mediatek,hw-factory-key = <0x1>;
+status = "okay";
+};
+};
+__symbols__ {
+camera_pins_cam0_rst_0 = "/fragment@0/__overlay__/cam0@0";
+camera_pins_cam0_rst_1 = "/fragment@0/__overlay__/cam0@1";
+camera_pins_cam1_rst_0 = "/fragment@0/__overlay__/cam1@0";
+camera_pins_cam1_rst_1 = "/fragment@0/__overlay__/cam1@1";
+camera_pins_cam1_pnd_0 = "/fragment@0/__overlay__/cam1@2";
+camera_pins_cam1_pnd_1 = "/fragment@0/__overlay__/cam1@3";
+camera_pins_cam2_rst_0 = "/fragment@0/__overlay__/cam2@0";
+camera_pins_cam2_rst_1 = "/fragment@0/__overlay__/cam2@1";
+camera_pins_cam0_mclk_off = "/fragment@0/__overlay__/camera_pins_cam0_mclk_off";
+camera_pins_cam0_mclk_2ma = "/fragment@0/__overlay__/camera_pins_cam0_mclk_2ma";
+camera_pins_cam0_mclk_4ma = "/fragment@0/__overlay__/camera_pins_cam0_mclk_4ma";
+camera_pins_cam0_mclk_6ma = "/fragment@0/__overlay__/camera_pins_cam0_mclk_6ma";
+camera_pins_cam0_mclk_8ma = "/fragment@0/__overlay__/camera_pins_cam0_mclk_8ma";
+camera_pins_cam1_mclk_off = "/fragment@0/__overlay__/camera_pins_cam1_mclk_off";
+camera_pins_cam1_mclk_2ma = "/fragment@0/__overlay__/camera_pins_cam1_mclk_2ma";
+camera_pins_cam1_mclk_4ma = "/fragment@0/__overlay__/camera_pins_cam1_mclk_4ma";
+camera_pins_cam1_mclk_6ma = "/fragment@0/__overlay__/camera_pins_cam1_mclk_6ma";
+camera_pins_cam1_mclk_8ma = "/fragment@0/__overlay__/camera_pins_cam1_mclk_8ma";
+camera_pins_cam2_mclk_off = "/fragment@0/__overlay__/camera_pins_cam2_mclk_off";
+camera_pins_cam2_mclk_2ma = "/fragment@0/__overlay__/camera_pins_cam2_mclk_2ma";
+camera_pins_cam2_mclk_4ma = "/fragment@0/__overlay__/camera_pins_cam2_mclk_4ma";
+camera_pins_cam2_mclk_6ma = "/fragment@0/__overlay__/camera_pins_cam2_mclk_6ma";
+camera_pins_cam2_mclk_8ma = "/fragment@0/__overlay__/camera_pins_cam2_mclk_8ma";
+camera_pins_cam0_vcamio_0 = "/fragment@0/__overlay__/cam0@vcamio0";
+camera_pins_cam0_vcamio_1 = "/fragment@0/__overlay__/cam0@vcamio1";
+camera_pins_cam2_vcama_0 = "/fragment@0/__overlay__/cam2@vcama0";
+camera_pins_cam2_vcama_1 = "/fragment@0/__overlay__/cam2@vcama1";
+camera_pins_ldo_vs2pmu_0 = "/fragment@0/__overlay__/cam0@vs2pmu0";
+camera_pins_ldo_vs2pmu_1 = "/fragment@0/__overlay__/cam0@vs2pmu1";
+camera_pins_default = "/fragment@0/__overlay__/camdefault";
+mtk_camera_eeprom0 = "/fragment@2/__overlay__/camera_eeprom0@50";
+camera_main_mtk = "/fragment@2/__overlay__/camera_main@1a";
+camera_main_af_mtk = "/fragment@2/__overlay__/camera_main_af@72";
+mtk_camera_eeprom1 = "/fragment@3/__overlay__/camera_eeprom1@51";
+camera_sub_mtk = "/fragment@3/__overlay__/camera_sub@10";
+ext_ldo_pins_default = "/fragment@4/__overlay__/extldodefault";
+ext_ldo_pins_hwen_high = "/fragment@4/__overlay__/extldo_en_high";
+ext_ldo_pins_hwen_low = "/fragment@4/__overlay__/extldo_en_low";
+cam_vdd_extldo = "/fragment@5/__overlay__/cam_vdd_extldo";
+strobe_main_mtk = "/fragment@6/__overlay__/strobe_main@63";
+flashlights_aw36515_pins_default = "/fragment@7/__overlay__/aw36515default";
+flashlights_aw36515_pins_hwen_high = "/fragment@7/__overlay__/aw36515hwen_high";
+flashlights_aw36515_pins_hwen_low = "/fragment@7/__overlay__/aw36515hwen_low";
+flashlights_aw36515 = "/fragment@8/__overlay__/flashlights_aw36515";
+cam0_ldo_vcamaf_default = "/fragment@9/__overlay__/cam0vcamafdefault";
+cam0_ldo_vcamaf_high = "/fragment@9/__overlay__/cam0_ldo_vcamaf_1";
+cam0_ldo_vcamaf_low = "/fragment@9/__overlay__/cam0_ldo_vcamaf_0";
+camera_main = "/fragment@11/__overlay__/camera_main";
+camera_sub = "/fragment@11/__overlay__/camera_sub";
+pd_adapter = "/pd_adapter";
+mtkfb_pins_lcm_reset0 = "/fragment@15/__overlay__/lcm_rst_out0_gpio";
+mtkfb_pins_lcm_reset1 = "/fragment@15/__overlay__/lcm_rst_out1_gpio";
+mtkfb_pins_lcd_bias_enp0 = "/fragment@15/__overlay__/lcd_bias_enp0_gpio";
+mtkfb_pins_lcd_bias_enp1 = "/fragment@15/__overlay__/lcd_bias_enp1_gpio";
+mtkfb_pins_lcd_bias_enn0 = "/fragment@15/__overlay__/lcd_bias_enn0_gpio";
+mtkfb_pins_lcd_bias_enn1 = "/fragment@15/__overlay__/lcd_bias_enn1_gpio";
+mtkfb_pins_lcm_dsi_te = "/fragment@15/__overlay__/lcm_dsi_te";
+mtkfb_pins_default = "/fragment@15/__overlay__/dispdefault";
+panel_in1 = "/fragment@18/__overlay__/panel1@0/port/endpoint";
+panel_in2 = "/fragment@18/__overlay__/panel2@0/port/endpoint";
+dsi_out = "/fragment@18/__overlay__/ports/port/endpoint";
+led6 = "/fragment@19/__overlay__/led@6";
+fingerprint_default = "/fragment@21/__overlay__/fingerprint_default";
+fingerprint_eint = "/fragment@21/__overlay__/gpio13_eint";
+fingerprint_eint_pull_down = "/fragment@21/__overlay__/gpio13_eint_pull_down";
+fingerprint_rst_one = "/fragment@21/__overlay__/rst_out_one";
+fingerprint_rst_zero = "/fragment@21/__overlay__/rst_out_zero";
+gps_pins_default = "/fragment@22/__overlay__/gps_default";
+gps_l1_lna_pins_ol = "/fragment@22/__overlay__/gps_l1_lna@0";
+gps_l1_lna_pins_dsp_ctrl = "/fragment@22/__overlay__/gps_l1_lna@1";
+gps_l1_lna_pins_oh = "/fragment@22/__overlay__/gps_l1_lna@2";
+gps_l5_lna_pins_ol = "/fragment@22/__overlay__/gps_l5_lna@0";
+gps_l5_lna_pins_dsp_ctrl = "/fragment@22/__overlay__/gps_l5_lna@1";
+gps_l5_lna_pins_oh = "/fragment@22/__overlay__/gps_l5_lna@2";
+irq_nfc = "/fragment@24/__overlay__/irq_nfc";
+tran_touch = "/fragment@25/__overlay__/touch@0";
+ctp_pins_default = "/fragment@26/__overlay__/eint0default";
+ctp_pins_eint_as_int = "/fragment@26/__overlay__/ctp_eint@0";
+ctp_pins_eint_output0 = "/fragment@26/__overlay__/eintoutput0";
+ctp_pins_eint_output1 = "/fragment@26/__overlay__/eintoutput1";
+ctp_pins_rst_output0 = "/fragment@26/__overlay__/rstoutput0";
+ctp_pins_rst_output1 = "/fragment@26/__overlay__/rstoutput1";
+rt1711_typec = "/fragment@31/__overlay__/usb_type_c@4e";
+tran_battery = "/fragment@32/__overlay__/tran_battery";
+tran_battery_aging = "/fragment@32/__overlay__/tran_battery_aging";
+tran_otg = "/fragment@32/__overlay__/tran_otg";
+tran_auto_test = "/fragment@32/__overlay__/tran_auto_test";
+gpio_otg = "/fragment@33/__overlay__/otg_init";
+gpio_otg_low = "/fragment@33/__overlay__/otg_low";
+gpio_otg_high = "/fragment@33/__overlay__/otg_high";
+otg_dcp_low = "/fragment@33/__overlay__/odcp_low";
+otg_dcp_high = "/fragment@33/__overlay__/odcp_high";
+drvvbus_low = "/fragment@33/__overlay__/59_low";
+drvvbus_high = "/fragment@33/__overlay__/59_high";
+otg_ovp_low = "/fragment@33/__overlay__/58_low";
+otg_ovp_high = "/fragment@33/__overlay__/58_high";
+gpio_meta_low = "/fragment@33/__overlay__/meta_low";
+gpio_meta_high = "/fragment@33/__overlay__/meta_high";
+usb_switch = "/fragment@43/__overlay__/usb_switch";
+dv2_usb_switch_pins_default1 = "/fragment@44/__overlay__/dualdefault1";
+dv2_usb_switch_pins_high1 = "/fragment@44/__overlay__/dv2_high1";
+dv2_usb_switch_pins_low1 = "/fragment@44/__overlay__/dv2_low1";
+dv2_usb_switch_pins_default2 = "/fragment@44/__overlay__/dualdefault2";
+dv2_usb_switch_pins_high2 = "/fragment@44/__overlay__/dv2_high2";
+dv2_usb_switch_pins_low2 = "/fragment@44/__overlay__/dv2_low2";
+rt9471_chg = "/fragment@46/__overlay__/rt-swchg@53";
+otg_vbus = "/fragment@46/__overlay__/rt-swchg@53/rt9471/usb-otg-vbus";
+};
+__fixups__ {
+pio = "/fragment@0:target:0", "/fragment@1/__overlay__:camera_input_gpio:0", "/fragment@4:target:0", "/fragment@7:target:0", "/fragment@9:target:0", "/fragment@15:target:0", "/fragment@18/__overlay__/panel1@0:reset-gpios:0", "/fragment@18/__overlay__/panel1@0:bias-gpios:0", "/fragment@18/__overlay__/panel1@0:bias-gpios:12", "/fragment@18/__overlay__/panel1@0:bias-gpios:24", "/fragment@18/__overlay__/panel2@0:reset-gpios:0", "/fragment@18/__overlay__/panel2@0:bias-gpios:0", "/fragment@18/__overlay__/panel2@0:bias-gpios:12", "/fragment@18/__overlay__/panel2@0:bias-gpios:24", "/fragment@20/__overlay__/fingerprint@0:interrupt-parent:0", "/fragment@20/__overlay__/fingerprint@0:irq-gpio-std:0", "/fragment@20/__overlay__/fingerprint@0:reset-gpio-std:0", "/fragment@20/__overlay__/fingerprint@0:tran,gpio_pwr-std:0", "/fragment@21:target:0", "/fragment@22:target:0", "/fragment@24/__overlay__/nfc_nxp@28:nxp,pn544-irq:0", "/fragment@24/__overlay__/nfc_nxp@28:nxp,pn544-ven:0", "/fragment@24/__overlay__/nfc_nxp@28:nxp,pn544-fw-dwnld:0", "/fragment@24/__overlay__/irq_nfc:interrupt-parent:0", "/fragment@25/__overlay__/touch@0:touch,irq-gpio:0", "/fragment@25/__overlay__/touch@0:touch,reset-gpio:0", "/fragment@25/__overlay__/touch@0:focaltech,irq-gpio:0", "/fragment@25/__overlay__/touch@0:focaltech,reset-gpio:0", "/fragment@26:target:0", "/fragment@27/__overlay__/awinic_haptic@58:reset-gpio:0", "/fragment@27/__overlay__/awinic_haptic@58:irq-gpio:0", "/fragment@27/__overlay__/fshaptic@34:reset-gpio:0", "/fragment@27/__overlay__/fshaptic@34:irq-gpio:0", "/fragment@31/__overlay__/usb_type_c@4e:rt1711pd,intr_gpio:0", "/fragment@33:target:0", "/fragment@39/__overlay__/hl7138_slave@66:hl7138,intr-gpios:0", "/fragment@40/__overlay__/hl7138_master@55:hl7138,intr-gpios:0", "/fragment@41/__overlay__/hl7138_slave@54:hl7138,intr-gpios:0", "/fragment@44:target:0", "/fragment@46/__overlay__/rt-swchg@53:interrupts-extended:0", "/fragment@46/__overlay__/rt-swchg@53:hvdcp20_dp_gpio:0", "/fragment@46/__overlay__/rt-swchg@53:tc30_dm_gpio:0", "/fragment@52/__overlay__:GPIO_SIM1_HOT_PLUG:0", "/fragment@52/__overlay__:GPIO_SIM1_SCLK:0", "/fragment@52/__overlay__:GPIO_SIM1_SRST:0", "/fragment@52/__overlay__:GPIO_SIM1_SIO:0", "/fragment@52/__overlay__:GPIO_SIM2_SCLK:0", "/fragment@52/__overlay__:GPIO_SIM2_SRST:0", "/fragment@52/__overlay__:GPIO_SIM2_SIO:0", "/fragment@54/__overlay__:interrupt-parent:0", "/fragment@55/__overlay__:interrupt-parent:0", "/fragment@56/__overlay__:interrupt-parent:0", "/fragment@57/__overlay__:interrupt-parent:0";
+kd_camera_hw1 = "/fragment@1:target:0";
+i2c2 = "/fragment@2:target:0";
+i2c8 = "/fragment@3:target:0";
+odm = "/fragment@5:target:0", "/fragment@8:target:0", "/fragment@19:target:0", "/fragment@32:target:0", "/fragment@43:target:0";
+i2c9 = "/fragment@6:target:0";
+camera_af_hw_node = "/fragment@10:target:0";
+thermal_zones = "/fragment@11:target:0";
+chosen = "/fragment@12:target:0", "/fragment@32/__overlay__/tran_battery:bootmode:0", "/fragment@46/__overlay__/rt-swchg@53/rt9471:bootmode:0";
+i2c6 = "/fragment@13:target:0", "/fragment@27:target:0", "/fragment@31:target:0";
+mtk_leds = "/fragment@14:target:0";
+disp_pwm = "/fragment@14/__overlay__/backlight:pwms:0";
+mtkfb = "/fragment@16:target:0";
+dispsys_config = "/fragment@17:target:0";
+dsi0 = "/fragment@18:target:0";
+spi0 = "/fragment@20:target:0";
+gps = "/fragment@23:target:0";
+i2c3 = "/fragment@24:target:0", "/fragment@28:target:0", "/fragment@39:target:0", "/fragment@41:target:0";
+spi1 = "/fragment@25:target:0";
+pdc = "/fragment@29:target:0";
+u2port0 = "/fragment@30:target:0", "/fragment@46/__overlay__/rt-swchg@53:phys:0";
+pe2 = "/fragment@34:target:0";
+tc30 = "/fragment@35:target:0";
+hvdcp20 = "/fragment@36:target:0";
+charger = "/fragment@37:target:0", "/fragment@49:target:0";
+lk_charger = "/fragment@38:target:0";
+i2c5 = "/fragment@40:target:0", "/fragment@46:target:0";
+pe5 = "/fragment@42:target:0";
+mtk_gauge = "/fragment@42/__overlay__:gauge:0", "/fragment@50:target:0";
+i2c7 = "/fragment@45:target:0";
+usb = "/fragment@46/__overlay__/rt-swchg@53:usb:0";
+extcon_usb = "/fragment@47:target:0";
+mtk_ctd = "/fragment@48:target:0";
+auxadc = "/fragment@51:target:0";
+gpio_usage_mapping = "/fragment@52:target:0";
+gpio = "/fragment@53:target:0";
+rt5133_eint = "/fragment@54:target:0";
+smart_pa = "/fragment@55:target:0";
+touch = "/fragment@56:target:0";
+dsi_te = "/fragment@57:target:0";
+md1_sim1_hot_plug_eint = "/fragment@58:target:0";
+keypad = "/fragment@59:target:0";
+};
+__local_fixups__ {
+fragment@1 {
+__overlay__ {
+	pinctrl-0 = <0x0>;
+	pinctrl-1 = <0x0>;
+	pinctrl-2 = <0x0>;
+	pinctrl-3 = <0x0>;
+	pinctrl-4 = <0x0>;
+	pinctrl-5 = <0x0>;
+	pinctrl-6 = <0x0>;
+	pinctrl-7 = <0x0>;
+	pinctrl-8 = <0x0>;
+	pinctrl-9 = <0x0>;
+	pinctrl-10 = <0x0>;
+	pinctrl-11 = <0x0>;
+	pinctrl-12 = <0x0>;
+	pinctrl-13 = <0x0>;
+	pinctrl-14 = <0x0>;
+	pinctrl-15 = <0x0>;
+	pinctrl-16 = <0x0>;
+	pinctrl-17 = <0x0>;
+	pinctrl-18 = <0x0>;
+	pinctrl-19 = <0x0>;
+	pinctrl-20 = <0x0>;
+	pinctrl-21 = <0x0>;
+	pinctrl-22 = <0x0>;
+	pinctrl-23 = <0x0>;
+	pinctrl-24 = <0x0>;
+	pinctrl-25 = <0x0>;
+	pinctrl-26 = <0x0>;
+	pinctrl-27 = <0x0>;
+	pinctrl-28 = <0x0>;
+	pinctrl-29 = <0x0>;
+	pinctrl-30 = <0x0>;
+	pinctrl-31 = <0x0>;
+	pinctrl-32 = <0x0>;
+	pinctrl-33 = <0x0>;
+};
+};
+fragment@5 {
+__overlay__ {
+	cam_vdd_extldo {
+	pinctrl-0 = <0x0>;
+	pinctrl-1 = <0x0>;
+	pinctrl-2 = <0x0>;
+	};
+};
+};
+fragment@8 {
+__overlay__ {
+	flashlights_aw36515 {
+	pinctrl-0 = <0x0>;
+	pinctrl-1 = <0x0>;
+	pinctrl-2 = <0x0>;
+	};
+};
+};
+fragment@10 {
+__overlay__ {
+	pinctrl-0 = <0x0>;
+	pinctrl-1 = <0x0>;
+	pinctrl-2 = <0x0>;
+};
+};
+fragment@11 {
+__overlay__ {
+	camera_main {
+	thermal-sensors = <0x0>;
+	};
+	camera_sub {
+	thermal-sensors = <0x0>;
+	};
+};
+};
+fragment@16 {
+__overlay__ {
+	pinctrl-0 = <0x0>;
+	pinctrl-1 = <0x0>;
+	pinctrl-2 = <0x0>;
+	pinctrl-3 = <0x0>;
+	pinctrl-4 = <0x0>;
+	pinctrl-5 = <0x0>;
+	pinctrl-6 = <0x0>;
+};
+};
+fragment@17 {
+__overlay__ {
+	pinctrl-0 = <0x0>;
+	pinctrl-1 = <0x0>;
+	pinctrl-2 = <0x0>;
+	pinctrl-3 = <0x0>;
+	pinctrl-4 = <0x0>;
+	pinctrl-5 = <0x0>;
+	pinctrl-6 = <0x0>;
+};
+};
+fragment@18 {
+__overlay__ {
+	panel1@0 {
+	port {
+	endpoint {
+	remote-endpoint = <0x0>;
+	};
+	};
+	};
+	panel2@0 {
+	port {
+	endpoint {
+	remote-endpoint = <0x0>;
+	};
+	};
+	};
+	ports {
+	port {
+	endpoint {
+	remote-endpoint = <0x0>;
+	};
+	};
+	};
+};
+};
+fragment@20 {
+__overlay__ {
+	fingerprint@0 {
+	pinctrl-0 = <0x0>;
+	pinctrl-1 = <0x0>;
+	pinctrl-2 = <0x0>;
+	pinctrl-3 = <0x0>;
+	pinctrl-4 = <0x0>;
+	};
+};
+};
+fragment@23 {
+__overlay__ {
+	pinctrl-0 = <0x0>;
+	pinctrl-1 = <0x0>;
+	pinctrl-2 = <0x0>;
+	pinctrl-3 = <0x0>;
+	pinctrl-4 = <0x0>;
+	pinctrl-5 = <0x0>;
+	pinctrl-6 = <0x0>;
+};
+};
+fragment@32 {
+__overlay__ {
+	tran_otg {
+	pinctrl-0 = <0x0>;
+	pinctrl-1 = <0x0>;
+	pinctrl-2 = <0x0>;
+	pinctrl-3 = <0x0>;
+	pinctrl-4 = <0x0>;
+	pinctrl-5 = <0x0>;
+	pinctrl-6 = <0x0>;
+	pinctrl-7 = <0x0>;
+	pinctrl-8 = <0x0>;
+	pinctrl-9 = <0x0>;
+	};
+};
+};
+fragment@42 {
+__overlay__ {
+	charger = <0x0>;
+};
+};
+fragment@43 {
+__overlay__ {
+	usb_switch {
+	pinctrl-0 = <0x0>;
+	pinctrl-1 = <0x0>;
+	pinctrl-2 = <0x0>;
+	pinctrl-3 = <0x0>;
+	pinctrl-4 = <0x0>;
+	pinctrl-5 = <0x0>;
+	};
+};
+};
+fragment@46 {
+__overlay__ {
+	rt-swchg@53 {
+	rt9471 {
+	charger = <0x0>;
+	};
+	};
+};
+};
+fragment@47 {
+__overlay__ {
+	charger = <0x0>;
+};
+};
+fragment@48 {
+__overlay__ {
+	bc12 = <0x0>;
+};
+};
+fragment@49 {
+__overlay__ {
+	charger = <0x0>;
+};
+};
+fragment@50 {
+__overlay__ {
+	charger = <0x0>;
+};
+};
+};
+};
