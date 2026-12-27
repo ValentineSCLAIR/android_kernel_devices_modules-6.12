@@ -673,6 +673,10 @@ leds-mtk-disp-y := drivers/leds/leds-mtk-disp.o
 obj-m += regulator-vibrator.o
 regulator-vibrator-y := drivers/leds/regulator-vibrator.o
 
+# FourSemi FS3001, the vibrator of LH7n
+obj-m += fs3xxx_haptic.o
+fs3xxx_haptic-y := drivers/misc/foursemi/fshaptic.o drivers/misc/foursemi/fshaptic3001.o
+
 obj-m += mtk-mml.o
 mtk-mml-y := \
     drivers/gpu/drm/mediatek/mml/DpTileScaler.o \
