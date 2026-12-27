@@ -233,6 +233,10 @@ mtk-cmdq-drv-ext-y := drivers/misc/mediatek/cmdq/mailbox/mtk-cmdq-mailbox-ext.o 
                       drivers/misc/mediatek/cmdq/mailbox/mtk-cmdq-helper-ext.o \
                       drivers/misc/mediatek/cmdq/mailbox/cmdq-util.o
 
+# Not the real one: protected video needs the secure world drivers
+obj-m += cmdq-sec-none.o
+cmdq-sec-none-y := drivers/misc/mediatek/cmdq/mailbox/cmdq-sec-none.o
+
 obj-m += cmdq-platform-mt6789.o
 cmdq-platform-mt6789-y := drivers/misc/mediatek/cmdq/mailbox/cmdq-platform-mt6789.o
 
