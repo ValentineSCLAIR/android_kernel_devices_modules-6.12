@@ -69,11 +69,11 @@ static bool mtk_fh_set_rate(const char *pll_name, unsigned long dds, int postdiv
 	}
 
 	if (hdlr && (array->perms & PERM_DRV_HOP)) {
-		hdlr->ops->hopping(hdlr->data,
+		/* if this fails, the caller writes the PLL registers itself */
+		return !hdlr->ops->hopping(hdlr->data,
 				array->domain,
 				array->fh_id,
 				dds, postdiv);
-		return true;
 	}
 	return false;
 }

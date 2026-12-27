@@ -732,6 +732,15 @@ static struct kernel_param_ops dump_param_ops = {.get = dump_setting};
 module_param_cb(dump_setting, &dump_param_ops, NULL, 0444);
 MODULE_PARM_DESC(dump_setting, "dump mmdvfs current setting");
 
+/* MT6789 device trees for older kernels have '_' in the property names */
+static void mmdvfs_prop_name(struct device *dev, char *buf, size_t size,
+			     const char *type, const char *name)
+{
+	snprintf(buf, size, "mediatek,%s-%s", type, name);
+	if (!of_property_present(dev->of_node, buf))
+		snprintf(buf, size, "mediatek,%s_%s", type, name);
+}
+
 static int mmdvfs_probe(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
@@ -744,7 +753,7 @@ static int mmdvfs_probe(struct platform_device *pdev)
 	struct property *aov_prop;
 	struct property *lp_mux_prop;
 	const char *mux_name, *clksrc_name, *hopping_name;
-	char prop_name[32];
+	char prop_name[64], list_name[32];
 	const char *aov_prop_name;
 	const char *lp_clksrc_name;
 	s32 ret, i = 0;
@@ -768,7 +777,8 @@ static int mmdvfs_probe(struct platform_device *pdev)
 	drv_data = devm_kzalloc(dev, sizeof(*drv_data), GFP_KERNEL);
 	if (!drv_data)
 		return -ENOMEM;
-	of_property_for_each_string(dev->of_node, "mediatek,support-mux",
+	mmdvfs_prop_name(dev, list_name, sizeof(list_name), "support", "mux");
+	of_property_for_each_string(dev->of_node, list_name,
 				    mux_prop, mux_name) {
 		if (num_mux >= MAX_MUX_NUM) {
 			pr_notice("Too many items in support_mux\n");
@@ -776,8 +786,10 @@ static int mmdvfs_probe(struct platform_device *pdev)
 		}
 		drv_data->muxes[num_mux].mux = devm_clk_get(dev, mux_name);
 		drv_data->muxes[num_mux].mux_name = mux_name;
-		snprintf(prop_name, sizeof(prop_name) - 1,
-			 "mediatek,mux-%s", mux_name);
+		mmdvfs_prop_name(dev, prop_name, sizeof(prop_name), "mux", mux_name);
+		if (IS_ERR(drv_data->muxes[num_mux].mux))
+			return dev_err_probe(dev, PTR_ERR(drv_data->muxes[num_mux].mux),
+					     "no clock %s\n", mux_name);
 		num_clksrc = 0;
 		of_property_for_each_string(dev->of_node, prop_name,
 					    clksrc_prop, clksrc_name) {
@@ -787,13 +799,18 @@ static int mmdvfs_probe(struct platform_device *pdev)
 			}
 			drv_data->muxes[num_mux].clk_src[num_clksrc] =
 				devm_clk_get(dev, clksrc_name);
+			if (IS_ERR(drv_data->muxes[num_mux].clk_src[num_clksrc]))
+				return dev_err_probe(dev,
+					PTR_ERR(drv_data->muxes[num_mux].clk_src[num_clksrc]),
+					"no clock %s\n", clksrc_name);
 			num_clksrc++;
 		}
 		num_mux++;
 	}
 
 	drv_data->num_muxes = num_mux;
-	of_property_for_each_string(dev->of_node, "mediatek,support-hopping",
+	mmdvfs_prop_name(dev, list_name, sizeof(list_name), "support", "hopping");
+	of_property_for_each_string(dev->of_node, list_name,
 				    hopping_prop, hopping_name) {
 		if (num_hopping >= MAX_HOPPING_CLK_NUM) {
 			pr_notice("Too many items in support_hopping\n");
@@ -802,8 +819,10 @@ static int mmdvfs_probe(struct platform_device *pdev)
 		drv_data->hoppings[num_hopping].hopping_clk =
 					devm_clk_get(dev, hopping_name);
 		drv_data->hoppings[num_hopping].hopping_name = hopping_name;
-		snprintf(prop_name, sizeof(prop_name) - 1,
-			 "mediatek,hopping-%s", hopping_name);
+		mmdvfs_prop_name(dev, prop_name, sizeof(prop_name), "hopping", hopping_name);
+		if (IS_ERR(drv_data->hoppings[num_hopping].hopping_clk))
+			return dev_err_probe(dev, PTR_ERR(drv_data->hoppings[num_hopping].hopping_clk),
+					     "no clock %s\n", hopping_name);
 		num_hopping_rate = 0;
 		of_property_for_each_u32(dev->of_node, prop_name, hopping_rate) {
 			if (num_hopping_rate >= MAX_OPP_NUM) {
@@ -817,6 +836,7 @@ static int mmdvfs_probe(struct platform_device *pdev)
 		num_hopping++;
 	}
 	drv_data->num_hoppings = num_hopping;
+	dev_info(dev, "%u clocks and %u PLLs follow the voltage\n", num_mux, num_hopping);
 	of_property_read_u32(dev->of_node,
 			     "mediatek,action", &drv_data->action);
 	drv_data->disp_parallel = of_property_read_bool(dev->of_node, "mediatek,disp-parallel");

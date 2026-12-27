@@ -102,10 +102,10 @@ static void ipi_get_data(unsigned int cmd)
 	memset(&ipi_data, 0, sizeof(struct fhctl_ipi_data));
 	ipi_data.cmd = cmd;
 
-	/* 3 sec for debug */
+	/* called with interrupts off: do not wait long enough for the watchdog */
 	ret = mtk_ipi_send_compl(get_mcupm_ipidev(), CH_S_FHCTL,
 			IPI_SEND_POLLING, &ipi_data,
-			FHCTL_D_LEN, 3000);
+			FHCTL_D_LEN, IPI_TIMEOUT_MS);
 	FHDBG("ret<%d>, ack_data<%x>\n",
 			ret, ack_data);
 }
