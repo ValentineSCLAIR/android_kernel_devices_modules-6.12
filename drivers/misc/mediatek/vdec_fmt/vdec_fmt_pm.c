@@ -93,6 +93,9 @@ void fmt_prepare_dvfs_emi_bw(struct mtk_vdec_fmt *fmt)
 
 	fmt->fmt_reg = devm_regulator_get_optional(fmt->dev,
 						"mmdvfs-dvfsrc-vcore");
+	if (IS_ERR_OR_NULL(fmt->fmt_reg))
+		fmt->fmt_reg = devm_regulator_get_optional(fmt->dev,
+							"dvfsrc-vcore");
 	if (IS_ERR_OR_NULL(fmt->fmt_reg)) {
 		fmt_debug(0, "Failed to get regulator\n");
 		return;

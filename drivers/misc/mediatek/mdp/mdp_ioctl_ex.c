@@ -14,6 +14,7 @@
 #include <mtk_heap.h>
 #include <mtk-smmu-v3.h>
 
+#include "mtk_dt_name.h"
 #if IS_ENABLED(CONFIG_MTK_CMDQ_MBOX_EXT)
 #include "mdp_def.h"
 #include "mdp_common.h"
@@ -1619,6 +1620,7 @@ static struct device *mdp_smmu_get_shared_device(struct device *dev, const char 
 static int mdpsys_con_probe(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
+	char alt[MTK_DT_NAME_MAX];
 	u32 dma_mask_bit = 0;
 	s32 ret;
 
@@ -1632,7 +1634,8 @@ static int mdpsys_con_probe(struct platform_device *pdev)
 		mdpsys_con_ctx.mmu_dev_sec = mdp_smmu_get_shared_device(dev, "mtk,smmu-shared-sec");
 	} else {
 		mdpsys_con_ctx.mmu_dev = dev;
-		ret = of_property_read_u32(dev->of_node, "dma-mask-bit",
+		ret = of_property_read_u32(dev->of_node,
+			mtk_dt_name(dev->of_node, "dma-mask-bit", alt),
 			&dma_mask_bit);
 		/* if not assign from dts, give default */
 		if (ret != 0 || !dma_mask_bit)

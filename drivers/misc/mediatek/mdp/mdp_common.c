@@ -3,6 +3,7 @@
  * Copyright (c) 2015 MediaTek Inc.
  */
 
+#include "mtk_dt_name.h"
 #include "mdp_common.h"
 #include "cmdq_device.h"
 #include "cmdq_record.h"
@@ -2330,12 +2331,13 @@ static int cmdq_mdp_init_larb(struct platform_device *pdev)
 
 static int cmdq_mdp_init_pq_readback(struct platform_device *pdev)
 {
+	char alt[MTK_DT_NAME_MAX];
 	int ret;
 	u16 hist_sram_start = 0;
 	u16 rb_thread_id = 0, rb_event_lock = 0, rb_event_unlock = 0;
 
 	ret = of_property_read_u16(pdev->dev.of_node,
-		"dre30-hist-sram-start", &hist_sram_start);
+		mtk_dt_name(pdev->dev.of_node, "dre30-hist-sram-start", alt), &hist_sram_start);
 	if (ret != 0 || !hist_sram_start)
 		hist_sram_start = LEGACY_DRE30_HIST_SRAM_START;
 
@@ -2343,19 +2345,19 @@ static int cmdq_mdp_init_pq_readback(struct platform_device *pdev)
 
 #if defined(CMDQ_SECURE_PATH_SUPPORT)
 	ret = of_property_read_u16(pdev->dev.of_node,
-		"pq-rb-thread-id", &rb_thread_id);
+		mtk_dt_name(pdev->dev.of_node, "pq-rb-thread-id", alt), &rb_thread_id);
 	if (ret != 0)
 		CMDQ_MSG("pq-rb-thread-id is not defined\n");
 	mdp_ctx.pq_readback.rb_thread_id = rb_thread_id;
 
 	ret = of_property_read_u16(pdev->dev.of_node,
-		"pq-rb-event-lock", &rb_event_lock);
+		mtk_dt_name(pdev->dev.of_node, "pq-rb-event-lock", alt), &rb_event_lock);
 	if (ret != 0)
 		CMDQ_MSG("pq-rb-event-lock is not defined\n");
 	mdp_ctx.pq_readback.rb_event_lock = rb_event_lock;
 
 	ret = of_property_read_u16(pdev->dev.of_node,
-		"pq-rb-event-unlock", &rb_event_unlock);
+		mtk_dt_name(pdev->dev.of_node, "pq-rb-event-unlock", alt), &rb_event_unlock);
 	if (ret != 0)
 		CMDQ_MSG("pq-rb-event-unlock is not defined\n");
 	mdp_ctx.pq_readback.rb_event_unlock = rb_event_unlock;

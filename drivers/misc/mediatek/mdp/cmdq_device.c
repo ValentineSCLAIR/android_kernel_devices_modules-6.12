@@ -4,6 +4,7 @@
  */
 
 #include "cmdq_device.h"
+#include "mtk_dt_name.h"
 #include "cmdq_virtual.h"
 #include "cmdq_helper_ext.h"
 
@@ -107,10 +108,12 @@ void cmdq_dev_deinit_module_base_VA(void)
 
 unsigned long cmdq_dev_alloc_reference_VA_by_name(const char *ref_name)
 {
+	char alt[MTK_DT_NAME_MAX];
 	unsigned long VA = 0L;
 	struct device_node *node = NULL;
 
-	node = of_parse_phandle(gCmdqDev.pDev->of_node, ref_name, 0);
+	node = of_parse_phandle(gCmdqDev.pDev->of_node,
+		mtk_dt_name(gCmdqDev.pDev->of_node, ref_name, alt), 0);
 	if (node) {
 		VA = (unsigned long)of_iomap(node, 0);
 		of_node_put(node);
@@ -122,11 +125,13 @@ unsigned long cmdq_dev_alloc_reference_VA_by_name(const char *ref_name)
 unsigned long cmdq_dev_alloc_reference_by_name(const char *ref_name,
 	uint32_t *pa)
 {
+	char alt[MTK_DT_NAME_MAX];
 	unsigned long VA = 0L;
 	struct device_node *node = NULL;
 	struct resource res;
 
-	node = of_parse_phandle(gCmdqDev.pDev->of_node, ref_name, 0);
+	node = of_parse_phandle(gCmdqDev.pDev->of_node,
+		mtk_dt_name(gCmdqDev.pDev->of_node, ref_name, alt), 0);
 	if (node) {
 		if (!of_address_to_resource(node, 0, &res))
 			*pa = (uint32_t)res.start;
@@ -181,9 +186,11 @@ void cmdq_dev_get_module_clock_by_dev(struct device *dev,
 void cmdq_dev_get_module_clock_by_name(const char *ref_name,
 	const char *clkName, struct clk **clk_module)
 {
+	char alt[MTK_DT_NAME_MAX];
 	struct device_node *node = NULL;
 
-	node = of_parse_phandle(gCmdqDev.pDev->of_node, ref_name, 0);
+	node = of_parse_phandle(gCmdqDev.pDev->of_node,
+		mtk_dt_name(gCmdqDev.pDev->of_node, ref_name, alt), 0);
 
 	*clk_module = of_clk_get_by_name(node, clkName);
 	if (IS_ERR(*clk_module)) {
@@ -262,13 +269,15 @@ bool cmdq_dev_mmsys_clock_is_enable(void)
 
 phys_addr_t cmdq_dev_get_reference_PA(const char *ref_name, int index)
 {
+	char alt[MTK_DT_NAME_MAX];
 	int status;
 	struct device_node *node = NULL;
 	struct resource res;
 	phys_addr_t start_pa = 0;
 
 	do {
-		node = of_parse_phandle(gCmdqDev.pDev->of_node, ref_name, 0);
+		node = of_parse_phandle(gCmdqDev.pDev->of_node,
+			mtk_dt_name(gCmdqDev.pDev->of_node, ref_name, alt), 0);
 		if (!node)
 			break;
 
@@ -363,6 +372,7 @@ void cmdq_dev_init_subsys(struct device_node *node)
 void cmdq_dev_get_event_value_by_name(struct device_node *node,
 	enum cmdq_event event, const char *dts_name)
 {
+	char alt[MTK_DT_NAME_MAX];
 	s32 status;
 	s32 event_value = -1;
 
@@ -370,7 +380,8 @@ void cmdq_dev_get_event_value_by_name(struct device_node *node,
 		if (event < 0 || event >= (u32)CMDQ_MAX_HW_EVENT_COUNT)
 			break;
 
-		status = of_property_read_u32(node, dts_name, &event_value);
+		status = of_property_read_u32(node,
+			mtk_dt_name(node, dts_name, alt), &event_value);
 		if (status < 0)
 			break;
 
@@ -456,6 +467,7 @@ void cmdq_dev_init_resource(CMDQ_DEV_INIT_RESOURCE_CB init_cb)
 
 void cmdq_dev_init_device_tree(struct device_node *node)
 {
+	char alt[MTK_DT_NAME_MAX];
 	int status;
 	u32 mmsys_dummy_reg_offset_value = 0;
 	u32 thread_count = 16;
@@ -463,7 +475,8 @@ void cmdq_dev_init_device_tree(struct device_node *node)
 	gThreadCount = 16;
 	gMMSYSDummyRegOffset = 0;
 	cmdq_core_init_dts_data();
-	status = of_property_read_u32(node, "thread-count", &thread_count);
+	status = of_property_read_u32(node,
+		mtk_dt_name(node, "thread-count", alt), &thread_count);
 	if (status >= 0)
 		gThreadCount = thread_count;
 	/* init GCE subsys */
@@ -486,6 +499,7 @@ void cmdq_dev_init_device_tree(struct device_node *node)
 
 void cmdq_dev_init(struct platform_device *pDevice)
 {
+	char alt[MTK_DT_NAME_MAX];
 	struct device_node *node = pDevice->dev.of_node;
 	u32 dma_mask_bit = 0;
 	s32 ret;
@@ -569,7 +583,8 @@ void cmdq_dev_init(struct platform_device *pDevice)
 			gCmdqDev.va2, gCmdqDev.irqId2);
 	} while (0);
 
-	ret = of_property_read_u32(gCmdqDev.pDev->of_node, "dma-mask-bit",
+	ret = of_property_read_u32(gCmdqDev.pDev->of_node,
+		mtk_dt_name(gCmdqDev.pDev->of_node, "dma-mask-bit", alt),
 		&dma_mask_bit);
 	/* if not assign from dts, give default 32bit for legacy chip */
 	if (ret != 0 || !dma_mask_bit)

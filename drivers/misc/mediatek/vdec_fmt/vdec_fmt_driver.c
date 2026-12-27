@@ -11,6 +11,7 @@
 #include <linux/mutex.h>
 #include <linux/of_address.h>
 #include <linux/of_device.h>
+#include "mtk_dt_name.h"
 #include "vdec_fmt_driver.h"
 #include "vdec_fmt_dmabuf.h"
 #include "vdec_fmt_pm.h"
@@ -1131,7 +1132,8 @@ static int vdec_fmt_probe(struct platform_device *pdev)
 	struct resource *res;
 	struct device *dev;
 	int ret = 0;
-	int i, rdma_swwa;
+	int i, rdma_swwa = 0;
+	char alt[MTK_DT_NAME_MAX];
 	u32 port_id;
 
 	fmt_debug(0, "initialization");
@@ -1208,7 +1210,7 @@ static int vdec_fmt_probe(struct platform_device *pdev)
 		goto err_device;
 	}
 
-	ret = of_property_read_u32(dev->of_node, "mediatek,fmt-gce-th-num",
+	ret = of_property_read_u32(dev->of_node, mtk_dt_name(dev->of_node, "mediatek,fmt-gce-th-num", alt),
 						&fmt->gce_th_num);
 	fmt->dtsInfo.pipeNum = fmt->gce_th_num;
 	fmt_debug(0, "gce_th_num %d", fmt->gce_th_num);
@@ -1216,7 +1218,7 @@ static int vdec_fmt_probe(struct platform_device *pdev)
 	if (ret != 0 || fmt->gce_th_num > FMT_CORE_NUM)
 		fmt->gce_th_num = 1;
 
-	ret = of_property_read_u32(dev->of_node, "mediatek,fmt-rdma-swwa",
+	ret = of_property_read_u32(dev->of_node, mtk_dt_name(dev->of_node, "mediatek,fmt-rdma-swwa", alt),
 						&rdma_swwa);
 	fmt_debug(0, "rdma_swwa %d", rdma_swwa);
 	fmt->dtsInfo.RDMA_needWA = (bool) rdma_swwa;
@@ -1242,28 +1244,28 @@ static int vdec_fmt_probe(struct platform_device *pdev)
 	cmdq_get_usage_cb(fmt->clt_fmt[0]->chan, cmdq_usage_cb_func);
 
 	of_property_read_u16(dev->of_node,
-						"rdma0-sw-rst-done-eng",
+						mtk_dt_name(dev->of_node, "rdma0-sw-rst-done-eng", alt),
 						&fmt->gce_codec_eid[FMT_RDMA0_SW_RST_DONE_ENG]);
 	of_property_read_u16(dev->of_node,
-						"rdma0-tile-done",
+						mtk_dt_name(dev->of_node, "rdma0-tile-done", alt),
 						&fmt->gce_codec_eid[FMT_RDMA0_TILE_DONE]);
 	of_property_read_u16(dev->of_node,
-						"wdma0-sw-rst-done-eng",
+						mtk_dt_name(dev->of_node, "wdma0-sw-rst-done-eng", alt),
 						&fmt->gce_codec_eid[FMT_WDMA0_SW_RST_DONE_ENG]);
 	of_property_read_u16(dev->of_node,
-						"wdma0-tile-done",
+						mtk_dt_name(dev->of_node, "wdma0-tile-done", alt),
 						&fmt->gce_codec_eid[FMT_WDMA0_TILE_DONE]);
 	of_property_read_u16(dev->of_node,
-						"rdma1-sw-rst-done-eng",
+						mtk_dt_name(dev->of_node, "rdma1-sw-rst-done-eng", alt),
 						&fmt->gce_codec_eid[FMT_RDMA1_SW_RST_DONE_ENG]);
 	of_property_read_u16(dev->of_node,
-						"rdma1-tile-done",
+						mtk_dt_name(dev->of_node, "rdma1-tile-done", alt),
 						&fmt->gce_codec_eid[FMT_RDMA1_TILE_DONE]);
 	of_property_read_u16(dev->of_node,
-						"wdma1-sw-rst-done-eng",
+						mtk_dt_name(dev->of_node, "wdma1-sw-rst-done-eng", alt),
 						&fmt->gce_codec_eid[FMT_WDMA1_SW_RST_DONE_ENG]);
 	of_property_read_u16(dev->of_node,
-						"wdma1-tile-done",
+						mtk_dt_name(dev->of_node, "wdma1-tile-done", alt),
 						&fmt->gce_codec_eid[FMT_WDMA1_TILE_DONE]);
 
 	for (i = 0; i < (int)FMT_CORE_NUM; i++) {
