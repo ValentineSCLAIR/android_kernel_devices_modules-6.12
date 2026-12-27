@@ -1082,6 +1082,9 @@ static int bm_update_psy_property(struct mtk_battery *gm, enum bm_psy_prop prop)
 		break;
 	case QMAX:
 		ret_val = gm->daemon_data.qmxa_t_0ma;
+		/* Older gauge daemons never send it, use the profile like 5.10 */
+		if (!ret_val)
+			ret_val = gm->fg_table_cust_data.fg_profile[0].q_max * 10;
 		break;
 	default:
 		break;

@@ -95,6 +95,10 @@ void enable_gauge_irq(struct mtk_gauge *gauge,
 	if (irq >= GAUGE_IRQ_MAX || gauge->gm->disableGM30)
 		return;
 
+	/* The gauge may not have this interrupt */
+	if (gauge->irq_no[irq] <= 0)
+		return;
+
 	desc = irq_to_desc(gauge->irq_no[irq]);
 	bm_debug(gauge->gm, "%s irq_no:%d:%d depth:%d\n",
 		__func__, irq, gauge->irq_no[irq],
@@ -111,7 +115,7 @@ void disable_gauge_irq(struct mtk_gauge *gauge,
 	if (irq >= GAUGE_IRQ_MAX)
 		return;
 
-	if (gauge->irq_no[irq] == 0)
+	if (gauge->irq_no[irq] <= 0)
 		return;
 
 	desc = irq_to_desc(gauge->irq_no[irq]);
