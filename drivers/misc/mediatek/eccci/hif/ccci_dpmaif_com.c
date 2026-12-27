@@ -3237,6 +3237,17 @@ static struct ccci_hif_ops g_dpmaif_ops = {
 static int dpmaif_init_register(struct device *dev)
 {
 	struct device_node *node = dev->of_node;
+	int pd_ul = 1, pd_md_misc = 2, pd_sram = 3;
+
+	/*
+	 * Kernel 5.10 device trees for v1 list seven blocks: AO_UL, AO_DL,
+	 * PD_UL, PD_DL, PD_MISC, PD_MD_MISC, SRAM.
+	 */
+	if (g_dpmf_ver == 1 && of_address_count(node) == 7) {
+		pd_ul = 2;
+		pd_md_misc = 5;
+		pd_sram = 6;
+	}
 
 	g_dpmaif_ctrl->infra_ao_base = syscon_regmap_lookup_by_phandle(node, "dpmaif-infracfg");
 	if (IS_ERR(g_dpmaif_ctrl->infra_ao_base))
@@ -3259,7 +3270,7 @@ static int dpmaif_init_register(struct device *dev)
 	}
 	g_dpmaif_ctrl->ao_dl_base = g_dpmaif_ctrl->ao_ul_base + 0x400;
 
-	g_dpmaif_ctrl->pd_ul_base = of_iomap(node, 1);
+	g_dpmaif_ctrl->pd_ul_base = of_iomap(node, pd_ul);
 	if (g_dpmaif_ctrl->pd_ul_base == NULL) {
 		CCCI_ERROR_LOG(0, TAG, "[%s] error: pd_ul_base iomap fail\n", __func__);
 		return -1;
@@ -3267,13 +3278,13 @@ static int dpmaif_init_register(struct device *dev)
 	g_dpmaif_ctrl->pd_dl_base   = g_dpmaif_ctrl->pd_ul_base + 0x100;
 	g_dpmaif_ctrl->pd_misc_base = g_dpmaif_ctrl->pd_ul_base + 0x400;
 
-	g_dpmaif_ctrl->pd_md_misc_base = of_iomap(node, 2);
+	g_dpmaif_ctrl->pd_md_misc_base = of_iomap(node, pd_md_misc);
 	if (g_dpmaif_ctrl->pd_md_misc_base == NULL) {
 		CCCI_ERROR_LOG(0, TAG, "[%s] error: pd_md_misc_base iomap fail\n", __func__);
 		return -1;
 	}
 
-	g_dpmaif_ctrl->pd_sram_base = of_iomap(node, 3);
+	g_dpmaif_ctrl->pd_sram_base = of_iomap(node, pd_sram);
 	if (g_dpmaif_ctrl->pd_sram_base == NULL) {
 		CCCI_ERROR_LOG(0, TAG, "[%s] error: pd_sram_base iomap fail\n", __func__);
 		return -1;

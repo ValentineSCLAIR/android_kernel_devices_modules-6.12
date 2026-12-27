@@ -46,6 +46,7 @@
 //#include "hif/ccci_hif_ccif.h"
 #include "modem_sys.h"
 #include "ccci_fsm_sys.h"
+#include <x6837_of_compat.h>
 
 #define TAG "mcd"
 

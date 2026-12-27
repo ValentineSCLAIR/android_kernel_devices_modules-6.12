@@ -52,6 +52,7 @@
 #define CREATE_TRACE_POINTS
 #include "modem_cldma_events.h"
 #endif
+#include <x6837_of_compat.h>
 #ifdef CLDMA_TRACE
 static unsigned int trace_sample_time = 200000000;
 #endif
