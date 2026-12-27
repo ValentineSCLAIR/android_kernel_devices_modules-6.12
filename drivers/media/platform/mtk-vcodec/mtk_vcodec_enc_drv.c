@@ -481,8 +481,9 @@ static int mtk_vcodec_enc_probe(struct platform_device *pdev)
 	}
 	ret = of_property_read_u32(pdev->dev.of_node, "venc-core-count", &dev->hw_max_count);
 	if (ret != 0 || dev->hw_max_count > MTK_VENC_HW_NUM) {
-		mtk_v4l2_debug(0, "default use 2 core");
-		dev->hw_max_count = 2;
+		/* MT6789 has a single encoder core */
+		dev->hw_max_count = strcmp(dev->platform, "platform:mt6789") ? 2 : 1;
+		mtk_v4l2_debug(0, "default use %d core", dev->hw_max_count);
 	}
 	mtk_v4l2_debug(0, "hw ipm: %d, core count %d", dev->venc_hw_ipm, dev->hw_max_count);
 
@@ -538,8 +539,9 @@ static int mtk_vcodec_enc_probe(struct platform_device *pdev)
 
 	ret = of_property_read_u32(pdev->dev.of_node, "venc-disable-hw-break", &venc_disable_hw_break);
 	if (ret) {
-		mtk_v4l2_debug(0, "[VENC] default enable venc hw break");
-		venc_disable_hw_break = 0;
+		venc_disable_hw_break = !strcmp(dev->platform, "platform:mt6789");
+		mtk_v4l2_debug(0, "[VENC] default %s venc hw break",
+			venc_disable_hw_break ? "disable" : "enable");
 	} else
 		mtk_v4l2_debug(0, "[VENC] %s venc hw break", venc_disable_hw_break ? "disable" : "enable");
 

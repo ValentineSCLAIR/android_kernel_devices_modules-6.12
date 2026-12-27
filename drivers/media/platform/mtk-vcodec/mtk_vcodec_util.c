@@ -937,6 +937,7 @@ void v4l_fill_mtk_fmtdesc(struct v4l2_fmtdesc *fmt)
 
 	switch (fmt->pixelformat) {
 	case V4L2_PIX_FMT_HEVC:
+	case V4L2_PIX_FMT_H265:
 	    descr = "H.265"; break;
 	case V4L2_PIX_FMT_HEIF:
 	    descr = "HEIF"; break;

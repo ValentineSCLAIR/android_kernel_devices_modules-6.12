@@ -13,7 +13,8 @@
 #include <linux/string.h>
 #include <linux/compat.h>
 
-#define SHARE_BUF_SIZE 80
+/* v3avpud on the phone uses 72 byte share_obj ioctls */
+#define SHARE_BUF_SIZE 64
 #define LOG_INFO_SIZE 1024
 #define VCODEC_CMDQ_CMD_MAX           (2048)
 

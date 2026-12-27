@@ -36,6 +36,11 @@
 #include "mtk-v4l2-controls.h"
 #include "mtk_vcodec_dec_slc.h"
 
+/* the older vendor name of V4L2_PIX_FMT_HEVC, still used by some libraries */
+#ifndef V4L2_PIX_FMT_H265
+#define V4L2_PIX_FMT_H265	v4l2_fourcc('H', '2', '6', '5')
+#endif
+
 #define ENABLE_FENCE 0
 #define ENABLE_META_BUF 0
 #if ENABLE_FENCE

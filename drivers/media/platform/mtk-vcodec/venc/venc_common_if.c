@@ -489,8 +489,12 @@ static int venc_set_param(unsigned long handle,
 			inst->vsi->config.svp_is_hal_secure_handle = false;
 #endif
 		inst->vsi->config.highquality = enc_prm->highquality;
-		inst->vsi->config.max_qp = enc_prm->max_qp;
-		inst->vsi->config.min_qp = enc_prm->min_qp;
+		inst->vsi->config.i_max_qp = enc_prm->max_qp;
+		inst->vsi->config.i_min_qp = enc_prm->min_qp;
+		inst->vsi->config.p_max_qp = enc_prm->max_qp;
+		inst->vsi->config.p_min_qp = enc_prm->min_qp;
+		inst->vsi->config.b_max_qp = enc_prm->max_qp;
+		inst->vsi->config.b_min_qp = enc_prm->min_qp;
 		inst->vsi->config.i_p_qp_delta = enc_prm->ip_qpdelta;
 		inst->vsi->config.qp_control_mode = enc_prm->qp_control_mode;
 		inst->vsi->config.frame_level_qp = enc_prm->framelvl_qp;
@@ -590,6 +594,7 @@ static int venc_set_param(unsigned long handle,
 			inst->vsi->config.profile = enc_prm->profile;
 			inst->vsi->config.level = enc_prm->level;
 		} else if (fmt == V4L2_PIX_FMT_HEVC ||
+			fmt == V4L2_PIX_FMT_H265 ||
 				fmt == V4L2_PIX_FMT_HEIF) {
 			inst->vsi->config.profile =
 				venc_h265_get_profile(inst, enc_prm->profile);

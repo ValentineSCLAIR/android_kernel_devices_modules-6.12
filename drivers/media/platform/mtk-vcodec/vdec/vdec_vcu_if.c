@@ -92,47 +92,49 @@ static int check_codec_id(struct vdec_vcu_ipi_ack *msg, unsigned int fmt, unsign
 {
 	int codec_id = 0, ret = 0;
 
+	/* the numbers of v3avpud, not of enum mtk_codec_type or the VCP firmware */
 	switch (fmt) {
 	case V4L2_PIX_FMT_H264:
-		codec_id = VDEC_H264;
+		codec_id = 1;
 		break;
 	case V4L2_PIX_FMT_HEVC:
-		codec_id = VDEC_H265;
+	case V4L2_PIX_FMT_H265:
+		codec_id = 2;
 		break;
 	case V4L2_PIX_FMT_HEIF:
-		codec_id = VDEC_HEIF;
+		codec_id = 3;
 		break;
 	case V4L2_PIX_FMT_VP8:
-		codec_id = VDEC_VP8;
+		codec_id = 5;
 		break;
 	case V4L2_PIX_FMT_VP9:
-		codec_id = VDEC_VP9;
+		codec_id = 6;
 		break;
 	case V4L2_PIX_FMT_MPEG4:
-		codec_id = VDEC_MPEG4;
+		codec_id = 7;
 		break;
 	case V4L2_PIX_FMT_H263:
-		codec_id = VDEC_H263;
+		codec_id = 8;
 		break;
 	case V4L2_PIX_FMT_MPEG1:
 	case V4L2_PIX_FMT_MPEG2:
-		codec_id = VDEC_MPEG12;
+		codec_id = 9;
 		break;
 	case V4L2_PIX_FMT_WMV1:
 	case V4L2_PIX_FMT_WMV2:
 	case V4L2_PIX_FMT_WMV3:
 	case V4L2_PIX_FMT_WMVA:
 	case V4L2_PIX_FMT_WVC1:
-		codec_id = VDEC_WMV;
+		codec_id = 10;
 		break;
 	case V4L2_PIX_FMT_RV30:
-		codec_id = VDEC_RV30;
+		codec_id = 11;
 		break;
 	case V4L2_PIX_FMT_RV40:
-		codec_id = VDEC_RV40;
+		codec_id = 12;
 		break;
 	case V4L2_PIX_FMT_AV1:
-		codec_id = VDEC_AV1;
+		codec_id = 13;
 		break;
 	default:
 		pr_info("%s no fourcc", __func__);

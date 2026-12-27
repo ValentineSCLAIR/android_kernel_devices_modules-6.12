@@ -86,6 +86,7 @@ enum venc_get_param_type {
 	GET_PARAM_RESOLUTION_CHANGE,
 	GET_PARAM_VENC_PWR_CTRL,
 	GET_PARAM_VENC_HW_TIME,
+	GET_PARAM_VENC_HW_TIME_FOR_SMI_MONITOR,
 	GET_PARAM_VENC_VCU_VPUD_LOG
 };
 
@@ -518,8 +519,12 @@ struct venc_vcu_config {
 	__u32 svp_mode;
 	__u32 svp_is_hal_secure_handle;
 	__u32 tsvc;
-	__u32 max_qp;
-	__u32 min_qp;
+	__s32 i_max_qp;
+	__s32 i_min_qp;
+	__s32 p_max_qp;
+	__s32 p_min_qp;
+	__s32 b_max_qp;
+	__s32 b_min_qp;
 	__u32 i_p_qp_delta;
 	__u32 qp_control_mode;
 	__u32 frame_level_qp;
@@ -563,6 +568,7 @@ struct venc_vcu_config {
 	struct v4l2_venc_frame_qp_range frame_qp_range;
 	struct v4l2_venc_nal_length nal_length;
 	__u8 use_clean_gop;
+	__u8 init_boost;
 	struct v4l2_venc_adab_info adab_info;
 	struct v4l2_venc_i_frame_size_control i_frm_sz_ctrl;
 	__u32 compatibility_option;
@@ -673,6 +679,8 @@ struct venc_vsi {
 	__u32 general_buf_size;
 	__u32 hw_proc_cnt[MTK_VENC_HW_NUM];
 	__u32 hw_proc_time[MTK_VENC_HW_NUM];
+	__u32 hw_proc_cnt_for_smi_monitor[MTK_VENC_HW_NUM];
+	__u32 hw_proc_time_for_smi_monitor[MTK_VENC_HW_NUM];
 };
 
 struct venc_common_vsi {

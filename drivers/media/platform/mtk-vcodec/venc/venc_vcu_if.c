@@ -71,24 +71,26 @@ static int check_codec_id(struct venc_vcu_ipi_msg_common *msg, unsigned int fmt)
 {
 	int codec_id = 0, ret = 0;
 
+	/* the numbers of v3avpud, not of enum mtk_codec_type or the VCP firmware */
 	switch (fmt) {
 	case V4L2_PIX_FMT_H264:
-		codec_id = VENC_H264;
+		codec_id = 1;
 		break;
 	case V4L2_PIX_FMT_VP8:
-		codec_id = VENC_VP8;
+		codec_id = 4;
 		break;
 	case V4L2_PIX_FMT_MPEG4:
-		codec_id = VENC_MPEG4;
+		codec_id = 5;
 		break;
 	case V4L2_PIX_FMT_H263:
-		codec_id = VENC_H263;
+		codec_id = 7;
 		break;
 	case V4L2_PIX_FMT_HEVC:
-		codec_id = VENC_H265;
+	case V4L2_PIX_FMT_H265:
+		codec_id = 2;
 		break;
 	case V4L2_PIX_FMT_HEIF:
-		codec_id = VENC_HEIF;
+		codec_id = 3;
 		break;
 	default:
 		pr_info("%s fourcc not supported", __func__);

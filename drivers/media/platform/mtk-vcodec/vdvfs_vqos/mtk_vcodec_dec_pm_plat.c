@@ -55,8 +55,13 @@ int mtk_dec_thermal_hint_callback(struct notifier_block *nb, unsigned long event
 #if DEC_EMI_BW
 static bool mtk_dec_tput_init(struct mtk_vcodec_dev *dev)
 {
+	/*
+	 * Device trees without dvfs-qos-ver have the older tables: no 4th
+	 * operating rate and no larb column.
+	 */
+	const bool old_dt = !of_property_present(dev->plat_dev->dev.of_node, "dvfs-qos-ver");
 	const int tp_item_num = 4;
-	const int bw_item_num = 3;
+	const int bw_item_num = old_dt ? 2 : 3;
 	struct platform_device *pdev;
 	int i, j, ret, cnt = 0, op_item_num = 9;
 	u32 nmin = 0, nmax = 0;
@@ -105,7 +110,7 @@ static bool mtk_dec_tput_init(struct mtk_vcodec_dev *dev)
 
 	ret = of_property_read_u32(pdev->dev.of_node, "max-op-rate-item-num", &op_item_num);
 	if (ret) {
-		op_item_num = 9;
+		op_item_num = old_dt ? 7 : 9;
 		mtk_vcodec_dvfs_qos_log(true, "[VDEC] invalid max-op-rate-item-num, use default value %d", op_item_num);
 	}
 
@@ -241,6 +246,24 @@ static bool mtk_dec_tput_init(struct mtk_vcodec_dev *dev)
 	dev->vdec_larb_bw = vzalloc(sizeof(struct vcodec_larb_bw) * dev->vdec_larb_cnt);
 	if (dev->vdec_larb_bw) {
 		for (i = 0; i < dev->vdec_larb_cnt; i++) {
+			if (old_dt) {
+				u32 port_type = 0;
+
+				ret = of_property_read_u32_index(pdev->dev.of_node, "bandwidth-table",
+						i * bw_item_num, &port_type);
+				if (!ret)
+					ret = of_property_read_u32_index(pdev->dev.of_node, "bandwidth-table",
+							i * bw_item_num + 1, &dev->vdec_larb_bw[i].larb_base_bw);
+				if (ret) {
+					mtk_vcodec_dvfs_qos_log(true, "[VDEC] Cannot get port bw");
+					return false;
+				}
+				dev->vdec_larb_bw[i].larb_id = 4;
+				dev->vdec_larb_bw[i].larb_type = (port_type == VCODEC_PORT_LARB_SUM) ?
+					VCODEC_LARB_SUM : VCODEC_LARB_READ_WRITE;
+				continue;
+			}
+
 			ret = of_property_read_u32_index(pdev->dev.of_node, "bandwidth-table",
 					i * bw_item_num, &dev->vdec_larb_bw[i].larb_id);
 			if (ret) {
@@ -348,8 +371,10 @@ void mtk_prepare_vdec_dvfs(struct mtk_vcodec_dev *dev)
 	INIT_LIST_HEAD(&dev->vdec_dvfs_inst);
 
 	ret = of_property_read_u32(pdev->dev.of_node, "dvfs-qos-ver", &dvfs_qos_ver);
-	if (ret)
-		mtk_vcodec_dvfs_qos_log(true, "[VDEC] Faile get dvfs-qos-ver, default %d", dvfs_qos_ver);
+	if (ret) {
+		dvfs_qos_ver = 1;
+		mtk_vcodec_dvfs_qos_log(true, "[VDEC] no dvfs-qos-ver, default %d", dvfs_qos_ver);
+	}
 	dev->vdec_dvfs_params.version = dvfs_qos_ver;
 
 	ret = of_property_read_s32(pdev->dev.of_node, "vdec-mmdvfs-in-vcp", &vdec_req);
@@ -363,7 +388,7 @@ void mtk_prepare_vdec_dvfs(struct mtk_vcodec_dev *dev)
 		mtk_vcodec_dvfs_qos_log(true, "[VDEC] no need vdec-mmdvfs-in-adaptive");
 	dev->vdec_dvfs_params.mmdvfs_in_adaptive = vdec_req;
 
-	vdec_req = 0;
+	vdec_req = !of_property_present(pdev->dev.of_node, "dvfs-qos-ver");
 	ret = of_property_read_s32(pdev->dev.of_node, "vdec-set-bw-in-min-freq", &vdec_req);
 	if (ret)
 		mtk_vcodec_dvfs_qos_log(true, "[VDEC] no need vdec-set-bw-in-min-freq, default %d", vdec_req);
@@ -400,6 +425,9 @@ void mtk_prepare_vdec_dvfs(struct mtk_vcodec_dev *dev)
 
 	dev->vdec_reg = devm_regulator_get_optional(&dev->plat_dev->dev,
 						"mmdvfs-dvfsrc-vcore");
+	if (IS_ERR_OR_NULL(dev->vdec_reg))
+		dev->vdec_reg = devm_regulator_get_optional(&dev->plat_dev->dev,
+							"dvfsrc-vcore");
 	if (IS_ERR_OR_NULL(dev->vdec_reg)) {
 		mtk_vcodec_dvfs_qos_err("[VDEC] Failed to get regulator");
 		dev->vdec_reg = 0;

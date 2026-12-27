@@ -73,9 +73,14 @@ int mtk_enc_thermal_hint_callback(struct notifier_block *nb, unsigned long event
 #if ENC_EMI_BW
 static bool mtk_enc_tput_init(struct mtk_vcodec_dev *dev)
 {
-	const int tp_item_num = 6;
+	/*
+	 * Device trees without dvfs-qos-ver have the older tables: no base
+	 * clock, bandwidth factor and larb columns.
+	 */
+	const bool old_dt = !of_property_present(dev->plat_dev->dev.of_node, "dvfs-qos-ver");
+	const int tp_item_num = old_dt ? 4 : 6;
 	const int cfg_item_num = 4;
-	const int bw_item_num = 3;
+	const int bw_item_num = old_dt ? 2 : 3;
 	int i, ret, cnt = 0;
 	struct platform_device *pdev;
 	u32 nmin, nmax;
@@ -159,6 +164,13 @@ static bool mtk_enc_tput_init(struct mtk_vcodec_dev *dev)
 			return false;
 		}
 		dev->venc_tput[i].codec_type = 1;
+
+		if (old_dt) {
+			/* the bandwidth table is for the lowest clock */
+			dev->venc_tput[i].base_freq = nmin ? nmin : STD_VENC_FREQ;
+			dev->venc_tput[i].bw_factor = 100;
+			continue;
+		}
 
 		ret = of_property_read_u32_index(pdev->dev.of_node, "throughput-table",
 				i * tp_item_num + 4, &dev->venc_tput[i].base_freq);
@@ -259,6 +271,24 @@ static bool mtk_enc_tput_init(struct mtk_vcodec_dev *dev)
 	}
 
 	for (i = 0; i < dev->venc_larb_cnt; i++) {
+		if (old_dt) {
+			u32 port_type = 0;
+
+			ret = of_property_read_u32_index(pdev->dev.of_node, "bandwidth-table",
+					i * bw_item_num, &port_type);
+			if (!ret)
+				ret = of_property_read_u32_index(pdev->dev.of_node, "bandwidth-table",
+						i * bw_item_num + 1, &dev->venc_larb_bw[i].larb_base_bw);
+			if (ret) {
+				mtk_vcodec_dvfs_qos_log(true, "[VENC] Cannot get port bw");
+				return false;
+			}
+			dev->venc_larb_bw[i].larb_id = 7;
+			dev->venc_larb_bw[i].larb_type = (port_type == VCODEC_PORT_LARB_SUM) ?
+				VCODEC_LARB_SUM : VCODEC_LARB_READ_WRITE;
+			continue;
+		}
+
 		ret = of_property_read_u32_index(pdev->dev.of_node, "bandwidth-table",
 				i * bw_item_num, (u32 *)&dev->venc_larb_bw[i].larb_id);
 		if (ret) {
@@ -346,8 +376,10 @@ void mtk_prepare_venc_dvfs(struct mtk_vcodec_dev *dev)
 	INIT_LIST_HEAD(&dev->venc_dvfs_inst);
 
 	ret = of_property_read_u32(pdev->dev.of_node, "dvfs-qos-ver", &dvfs_qos_ver);
-	if (ret)
-		mtk_vcodec_dvfs_qos_log(true, "[VENC] Failed to get dvfs-qos-ver, default %d", dvfs_qos_ver);
+	if (ret) {
+		dvfs_qos_ver = 1;
+		mtk_vcodec_dvfs_qos_log(true, "[VENC] no dvfs-qos-ver, default %d", dvfs_qos_ver);
+	}
 	dev->venc_dvfs_params.version = dvfs_qos_ver;
 
 	ret = of_property_read_s32(pdev->dev.of_node, "venc-mmdvfs-in-vcp", &venc_req);
@@ -391,6 +423,9 @@ void mtk_prepare_venc_dvfs(struct mtk_vcodec_dev *dev)
 
 	dev->venc_reg = devm_regulator_get_optional(&dev->plat_dev->dev,
 						"mmdvfs-dvfsrc-vcore");
+	if (IS_ERR_OR_NULL(dev->venc_reg))
+		dev->venc_reg = devm_regulator_get_optional(&dev->plat_dev->dev,
+							"dvfsrc-vcore");
 	if (IS_ERR_OR_NULL(dev->venc_reg)) {
 		mtk_vcodec_dvfs_qos_log(true, "[VENC] Failed to get regulator");
 		dev->venc_reg = 0;
