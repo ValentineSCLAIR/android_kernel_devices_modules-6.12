@@ -252,6 +252,12 @@ static void controller_match_work(struct work_struct *work)
 		return;
 	}
 
+	/* tpd_probe() queues this again */
+	if (!g_tran_ts.pdev) {
+		tran_info("touch device is not ready\n");
+		return;
+	}
+
 	ctrl = match_tp_controller();
 	if (!ctrl)
 		return;
@@ -317,6 +323,31 @@ static void usb_event_callback(struct work_struct *work)
 		tran_info("noise normal mode in state = %d\n", g_tran_ts.usb_in);
 }
 
+/*
+ * The MT6789 LH7n device tree has no supplier list. The stock driver knows the
+ * supplier from the panel name, so do the same for the panels known here.
+ */
+static void tran_supplier_from_lcm(void)
+{
+	static struct tran_supplier_info info;
+	static char name[80];
+	char lcm_name[64] = { 0 };
+
+	if (!g_tran_ts.platform->ops->find_lcm_name(lcm_name))
+		return;
+	lcm_name[sizeof(lcm_name) - 1] = 0;
+	if (!strstr(lcm_name, "ft8726"))
+		return;
+
+	snprintf(name, sizeof(name), "focaltech_%s", lcm_name);
+	info.id = 1;
+	info.resolution = 1;
+	info.name = name;
+	info.vendor = "TM";
+	list_add_tail(&info.list, &g_tran_ts.supplier_list);
+	tran_info("supplier from panel name: %s\n", name);
+}
+
 static void tran_parse_dt(struct device_node *np)
 {
 	u32 supplier_num = 0;
@@ -331,6 +362,7 @@ static void tran_parse_dt(struct device_node *np)
 	ret = of_property_read_u32(np, "supplier-num", &supplier_num);
 	if (ret < 0) {
 		tran_err("supplier-num: can not find!\n");
+		tran_supplier_from_lcm();
 		return;
 	}
 
@@ -406,16 +438,19 @@ static int tpd_probe(struct platform_device *pdev)
 		return 0;
 	}
 
-	INIT_WORK(&g_tran_ts.match_work, controller_match_work);
 	INIT_WORK(&g_tran_ts.dsp_work, dsp_event_callback);
 	INIT_WORK(&g_tran_ts.usb_work, usb_event_callback);
 	init_completion(&g_tran_ts.init_done);
 
 	tran_parse_dt(pdev->dev.of_node);
 
-	g_tran_ts.pdev = pdev;
 	g_tran_ts.state = TRAN_ACTIVE_MODE;
 	g_tran_ts.work_wq = create_singlethread_workqueue("tpd_work_queue");
+	g_tran_ts.pdev = pdev;
+
+	/* In case a controller was registered first */
+	if (!list_empty(&g_tran_ts.controller_list))
+		queue_work(g_tran_ts.init_wq, &g_tran_ts.match_work);
 
 	tran_func_out();
 	return 0;
@@ -542,6 +577,8 @@ static int __init tpd_device_init(void)
 
 	g_tran_ts.init_wq = create_singlethread_workqueue("tpd_init_queue");
 	INIT_WORK(&g_tran_ts.init_work, tpd_init_work_callback);
+	/* Controllers can register before tpd_probe() has run */
+	INIT_WORK(&g_tran_ts.match_work, controller_match_work);
 
 	res = queue_work(g_tran_ts.init_wq, &g_tran_ts.init_work);
 	if (!res)

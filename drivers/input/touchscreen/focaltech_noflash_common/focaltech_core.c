@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0
 /*
- * FocalTech Touchscreen Core Driver (SPI, NoFlash TDDI FT8725)
+ * FocalTech Touchscreen Core Driver (SPI, NoFlash TDDI FT8720/FT8725)
  */
 #include "focaltech_core.h"
 
@@ -782,6 +782,12 @@ static int fts_get_ic_information(struct fts_ts_data *ts_data)
 			 id[0], id[1], 0);
 		if ((id[0] == 0x87) && ((id[1] == 0x25) || (id[1] == 0xA5)))
 			return 0;
+		if ((id[0] == 0x87) && ((id[1] == 0x20) || (id[1] == 0xA0))) {
+			ts_data->ic_info.ids.chip_idl = 0x20;
+			ts_data->ic_info.ids.rom_idl = 0x20;
+			ts_data->ic_info.ids.pb_idl = 0xA0;
+			return 0;
+		}
 
 		FTS_DEBUG("can't get ic informaton,retry:%d", cnt);
 	}

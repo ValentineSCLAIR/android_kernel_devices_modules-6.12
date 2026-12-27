@@ -28,7 +28,11 @@
 
 #define AL2_FCS_COEF			((1 << 15) + (1 << 10) + (1 << 3))
 
+#define FTS_FW_FILE_RETRIES		240
+#define FTS_FW_FILE_DELAY_MS		250
+
 struct fts_upgrade *fwupgrade;
+static bool fts_fwupg_stop;
 
 u8 fw_file[0];
 u8 fw_file2[0];
@@ -58,6 +62,19 @@ struct upgrade_setting_nf upgrade_setting_list[] = {
 	{ 0x87, 0x25, 0, 0x16000, 0x20000, 0xA5, 0x01, 0x08, 0x00, 0x02, 0x00, 0x01, 0x00 },
 	{ 0x82, 0x06, 0, 0x1E000, 0x20000, 0xA5, 0x01, 0x08, 0x00, 0x02, 0x00, 0x00, 0x00 },
 };
+
+/* The X6837 has one file per supplier, the LH7n a single one */
+static int fts_request_fw(const struct firmware **fw, struct device *dev, int supplier_id)
+{
+	char fwname[128] = { 0 };
+	int ret;
+
+	snprintf(fwname, sizeof(fwname), "focaltech_ts_fw_0%d.bin", supplier_id);
+	ret = firmware_request_nowarn(fw, fwname, dev);
+	if (ret)
+		ret = firmware_request_nowarn(fw, "focaltech_ts_fw.bin", dev);
+	return ret;
+}
 
 static int fts_check_bootid(void)
 {
@@ -490,7 +507,6 @@ static int fts_fw_resume(bool need_reset)
 	int ret = 0;
 	struct fts_upgrade *upg = fwupgrade;
 	const struct firmware *fw = NULL;
-	char fwname[128] = { 0 };
 	const u8 *buf = NULL;
 	u32 len = 0;
 
@@ -510,10 +526,8 @@ static int fts_fw_resume(bool need_reset)
 
 	if (!buf || (len < FTS_FW_BIN_LEN_MIN)) {
 		if (fts_noflash_controller.ts && fts_noflash_controller.ts->supplier) {
-			snprintf(fwname, sizeof(fwname), "%s_0%d.bin",
-				 "focaltech_ts_fw",
-				 fts_noflash_controller.ts->supplier->id);
-			ret = request_firmware(&fw, fwname, upg->ts_data->dev);
+			ret = fts_request_fw(&fw, upg->ts_data->dev,
+					     fts_noflash_controller.ts->supplier->id);
 			if (ret == 0 && fw) {
 				buf = fw->data;
 				len = fw->size;
@@ -612,7 +626,6 @@ static void fts_fwupg_work(struct work_struct *work)
 	int ret = 0;
 	int retry = 0;
 	const struct firmware *fw = NULL;
-	char fwname[128] = { 0 };
 	struct fts_upgrade *upg = fwupgrade;
 	struct fts_ts_data *ts_data = fts_data;
 	int supplier_id = 1;
@@ -625,18 +638,18 @@ static void fts_fwupg_work(struct work_struct *work)
 	if (fts_noflash_controller.ts && fts_noflash_controller.ts->supplier)
 		supplier_id = fts_noflash_controller.ts->supplier->id;
 
-	snprintf(fwname, sizeof(fwname), "%s_0%d.bin", "focaltech_ts_fw", supplier_id);
-
-	for (retry = 0; retry < 3; retry++) {
-		ret = request_firmware(&fw, fwname, ts_data->dev);
+	/* The file is on /vendor, which is mounted after this module is loaded */
+	for (retry = 0; retry < FTS_FW_FILE_RETRIES; retry++) {
+		ret = fts_request_fw(&fw, ts_data->dev, supplier_id);
 		if (ret == 0 && fw)
 			break;
-		FTS_INFO("get fw file(default) abnormal");
-		msleep(200);
+		if (READ_ONCE(fts_fwupg_stop))
+			return;
+		msleep(FTS_FW_FILE_DELAY_MS);
 	}
 
 	if (ret || !fw) {
-		FTS_ERROR("request_firmware(%s) fail", fwname);
+		FTS_ERROR("no touch firmware file, ret=%d", ret);
 		return;
 	}
 
@@ -736,6 +749,7 @@ int fts_fwupg_init(struct fts_ts_data *ts_data)
 int fts_fwupg_exit(struct fts_ts_data *ts_data)
 {
 	FTS_FUNC_ENTER();
+	WRITE_ONCE(fts_fwupg_stop, true);
 	cancel_work_sync(&ts_data->fwupg_work);
 	cancel_work_sync(&ts_data->initupg_work);
 	if (ts_data->ini_fw) {
