@@ -116,6 +116,8 @@ int get_battery_voltage(struct mtk_charger *info)
 	if (bat_psy == NULL || IS_ERR(bat_psy)) {
 		chr_err("%s retry to get bat_psy\n", __func__);
 		bat_psy = devm_power_supply_get_by_phandle(&info->pdev->dev, "gauge");
+		if (IS_ERR_OR_NULL(bat_psy))
+			bat_psy = power_supply_get_by_name("battery");
 		info->bat_psy = bat_psy;
 	}
 
@@ -177,43 +179,32 @@ int get_cs_side_battery_voltage(struct mtk_charger *info, int *vbat)
 int get_battery_temperature(struct mtk_charger *info)
 {
 	union power_supply_propval prop = {0};
-	struct power_supply *psy = NULL;
-	int ret = 27;
+	struct power_supply *bat_psy = NULL;
+	int ret = 0;
+	int tmp_ret = 0;
 
-#if IS_ENABLED(CONFIG_MTK_BATTERY_MANAGER)
-	chr_debug("%s MTK battery is used.\n", __func__);
-	if (IS_ERR_OR_NULL(info->bat_manager_psy)) {
-		chr_err("%s retry to get bat_manager_psy\n", __func__);
-		info->bat_manager_psy = power_supply_get_by_name("battery");
-		if (IS_ERR_OR_NULL(info->bat_manager_psy)) {
-			chr_err("%s Couldn't get bat_manager_psy\n", __func__);
-			ret = 27;
-			goto out;
-		}
-	}
-	psy = info->bat_manager_psy;
-#else
-	chr_debug("%s MTK battery is not used.\n", __func__);
-	if (IS_ERR_OR_NULL(info->bat_psy)) {
+	bat_psy = info->bat_psy;
+
+	if (bat_psy == NULL || IS_ERR(bat_psy)) {
 		chr_err("%s retry to get bat_psy\n", __func__);
-		info->bat_psy = devm_power_supply_get_by_phandle(&info->pdev->dev, "gauge");
-		if (IS_ERR_OR_NULL(info->bat_psy)) {
-			chr_err("%s Couldn't get bat_psy\n", __func__);
-			ret = 27;
-			goto out;
-		}
+		bat_psy = devm_power_supply_get_by_phandle(&info->pdev->dev, "gauge");
+		if (IS_ERR_OR_NULL(bat_psy))
+			bat_psy = power_supply_get_by_name("battery");
+		info->bat_psy = bat_psy;
 	}
-	psy = info->bat_psy;
-#endif
 
-	ret = power_supply_get_property(psy, POWER_SUPPLY_PROP_TEMP, &prop);
-	if (ret < 0) {
-		chr_err("%s: get temperature fail(%d)\n", __func__, ret);
-		ret = 27;
-		goto out;
+	if (bat_psy == NULL || IS_ERR(bat_psy)) {
+		chr_err("%s Couldn't get bat_psy\n", __func__);
+		/* unknown temperature: act as too hot, so charging stops */
+		ret = 100;
+	} else {
+		tmp_ret = power_supply_get_property(bat_psy,
+			POWER_SUPPLY_PROP_TEMP, &prop);
+		if (tmp_ret < 0)
+			chr_debug("%s: %d\n", __func__, tmp_ret);
+		ret = prop.intval / 10;
 	}
-	ret = prop.intval / 10;
-out:
+
 	chr_debug("%s:%d\n", __func__,
 		ret);
 	return ret;
@@ -231,6 +222,8 @@ int get_battery_current(struct mtk_charger *info)
 	if (bat_psy == NULL || IS_ERR(bat_psy)) {
 		chr_err("%s retry to get bat_psy\n", __func__);
 		bat_psy = devm_power_supply_get_by_phandle(&info->pdev->dev, "gauge");
+		if (IS_ERR_OR_NULL(bat_psy))
+			bat_psy = power_supply_get_by_name("battery");
 		info->bat_psy = bat_psy;
 	}
 
@@ -388,8 +381,6 @@ bool is_charger_exist(struct mtk_charger *info)
 {
 	union power_supply_propval prop = {0};
 	static struct power_supply *chg_psy;
-	union power_supply_propval wlc_prop;
-	static struct power_supply *wl_psy;
 	int ret = 0;
 	int tmp_ret = 0;
 
@@ -399,9 +390,7 @@ bool is_charger_exist(struct mtk_charger *info)
 		chr_err("%s retry to get chg_psy\n", __func__);
 
 
-		chg_psy = power_supply_get_by_name("primary_chg");
-		if (IS_ERR_OR_NULL(chg_psy))
-			chg_psy = power_supply_get_by_name("charger");
+		chg_psy = power_supply_get_by_name("charger");
 
 		info->chg_psy = chg_psy;
 	}
@@ -417,18 +406,6 @@ bool is_charger_exist(struct mtk_charger *info)
 		ret = prop.intval;
 	}
 
-	if (ret <= 0) {
-		wl_psy = power_supply_get_by_name("wireless");
-		if (wl_psy == NULL || IS_ERR(wl_psy)) {
-			chr_err("%s Couldn't get wl_psy\n", __func__);
-			wlc_prop.intval = 0;
-		} else {
-			tmp_ret = power_supply_get_property(wl_psy,
-				POWER_SUPPLY_PROP_ONLINE, &wlc_prop);
-			ret = wlc_prop.intval;
-		}
-	}
-
 	chr_debug("%s:%d\n", __func__,
 		ret);
 	return ret;
@@ -440,7 +417,6 @@ int get_charger_type(struct mtk_charger *info)
 	union power_supply_propval prop2 = {0};
 	union power_supply_propval prop3 = {0};
 	static struct power_supply *bc12_psy;
-	union power_supply_propval prop_wls = {0};
 	int ret;
 
 	bc12_psy = info->bc12_psy;
@@ -448,9 +424,7 @@ int get_charger_type(struct mtk_charger *info)
 	if (bc12_psy == NULL || IS_ERR(bc12_psy)) {
 		chr_err("%s retry to get bc12_psy\n", __func__);
 
-		bc12_psy = power_supply_get_by_name("primary_chg");
-		if (IS_ERR_OR_NULL(bc12_psy))
-			bc12_psy = power_supply_get_by_name("charger");
+		bc12_psy = power_supply_get_by_name("charger");
 
 		info->bc12_psy = bc12_psy;
 	}
@@ -482,9 +456,6 @@ int get_charger_type(struct mtk_charger *info)
 		prop2.intval,
 		prop3.intval);
 
-	if((info->mmi.factory_mode == true) && info->wireless_online && (POWER_SUPPLY_TYPE_UNKNOWN != prop_wls.intval))
-		return prop_wls.intval;
-
 	return prop2.intval;
 }
 
@@ -501,9 +472,7 @@ int get_usb_type(struct mtk_charger *info)
 	if (bc12_psy == NULL || IS_ERR(bc12_psy)) {
 		chr_err("%s retry to get bc12_psy\n", __func__);
 
-		bc12_psy = power_supply_get_by_name("primary_chg");
-		if (IS_ERR_OR_NULL(bc12_psy))
-			bc12_psy = power_supply_get_by_name("charger");
+		bc12_psy = power_supply_get_by_name("charger");
 
 		info->bc12_psy = bc12_psy;
 	}

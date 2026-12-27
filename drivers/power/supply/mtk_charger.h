@@ -12,7 +12,6 @@
 #include "mtk_charger_algorithm_class.h"
 #include <linux/power_supply.h>
 #include "mtk_smartcharging.h"
-#include "moto_chg_tcmd.h"
 
 #define CHARGING_INTERVAL 10
 #define CHARGING_FULL_INTERVAL 20
@@ -68,16 +67,6 @@ struct charger_data;
 #define NON_STD_AC_CHARGER_CURRENT		500000
 #define CHARGING_HOST_CHARGER_CURRENT		650000
 
-/*wireless input current and charging current*/
-#define WIRELESS_FACTORY_MAX_CURRENT			3000000
-#define WIRELESS_FACTORY_MAX_INPUT_CURRENT		600000
-
-/*wireless charging power*/
-#define WLS_RX_CAP_15W 15
-#define WLS_RX_CAP_10W 10
-#define WLS_RX_CAP_8W 8
-#define WLS_RX_CAP_5W 5
-
 /* dynamic mivr */
 #define V_CHARGER_MIN_1 4400000 /* 4.4 V */
 #define V_CHARGER_MIN_2 4200000 /* 4.2 V */
@@ -104,87 +93,11 @@ struct charger_data;
 #define MAX_CHARGE_TEMP_MINUS_X_DEGREE	47
 
 #define MAX_ALG_NO 10
-#define DEFAULT_ALG 0
 
 #define RESET_BOOT_VOLT_TIME 50
 
 #define USB_CURRENT_MASK 0x80000000
 #define UNLIMIT_CURRENT_MASK 0x10000000
-
-enum mmi_mux_channel {
-	MMI_MUX_CHANNEL_NONE = 0,
-	MMI_MUX_CHANNEL_TYPEC_CHG,
-	MMI_MUX_CHANNEL_TYPEC_OTG,
-	MMI_MUX_CHANNEL_WLC_CHG,
-	MMI_MUX_CHANNEL_WLC_OTG,
-	MMI_MUX_CHANNEL_TYPEC_CHG_WLC_OTG,
-	MMI_MUX_CHANNEL_TYPEC_CHG_WLC_CHG,
-	MMI_MUX_CHANNEL_TYPEC_OTG_WLC_CHG,
-	MMI_MUX_CHANNEL_TYPEC_OTG_WLC_OTG,
-	MMI_MUX_CHANNEL_WLC_FW_UPDATE,
-	MMI_MUX_CHANNEL_WLC_FACTORY_TEST,
-#ifdef CONFIG_MOTO_CHANNEL_SWITCH
-	MMI_MUX_CHANNEL_WLC_CHG_OTG,
-	MMI_MUX_CHANNEL_WLC_CHG_OTG_WLC_OTG,
-	MMI_MUX_CHANNEL_WLC_CHG_OTG_WLC_CHG,
-#endif
-	MMI_MUX_CHANNEL_MAX
-};
-
-struct mmi_mux_chan {
-	enum mmi_mux_channel chan;
-	bool on;
-};
-
-struct mmi_mux_configure {
-	u32 typec_mos;
-	u32 wls_mos;
-	bool wls_boost_en;
-	bool wls_loadswtich_en;
-	bool wls_chip_en;
-};
-
-/* for external qc protocol ic such as wt6670f*/
-enum mmi_usb_type {
-	USB_TYPE_UNKNOWN = 0,
-	USB_TYPE_FC,
-	USB_TYPE_SDP,		/* Standard Downstream Port */
-	USB_TYPE_CDP,		/* Charging Downstream Port */
-	USB_TYPE_DCP,		/* Dedicated Charging Port */
-
-	USB_TYPE_QC20,
-	USB_TYPE_QC30,
-	USB_TYPE_OCP,
-	USB_TYPE_QC3P_18,
-	USB_TYPE_QC3P_27,
-	USB_TYPE_QC3P_45,
-};
-
-enum mmi_qc3p_power {
-	MMI_POWER_SUPPLY_QC3P_NONE,
-	MMI_POWER_SUPPLY_QC3P_18W,
-	MMI_POWER_SUPPLY_QC3P_27W,
-	MMI_POWER_SUPPLY_QC3P_45W,
-};
-
-enum {
-	DP_DM_UNKNOWN = 0,
-	DP_DM_FORCE_QC2_5V,
-	DP_DM_FORCE_QC2_9V,
-	DP_DM_FORCE_QC3_5V,
-	DP_DM_FORCE_QC3P_5V,
-	DP_DM_DP_PULSE,
-	DP_DM_DM_PULSE,
-};
-
-enum {
-	POWER_SUPPLY_USB_TYPE_HVDCP2 = 128,
-	POWER_SUPPLY_USB_TYPE_HVDCP3,
-	POWER_SUPPLY_USB_TYPE_HVDCP3P5,
-	POWER_SUPPLY_USB_TYPE_WLC_BPP = 144,
-	POWER_SUPPLY_USB_TYPE_WLC_EPP,
-	POWER_SUPPLY_USB_TYPE_WLC_MOTO,
-};
 
 enum bat_temp_state_enum {
 	BAT_TEMP_LOW = 0,
@@ -302,7 +215,7 @@ enum bc_mode_type {
 };
 
 struct mtk_charger_algorithm {
-	int (*do_mux)(struct mtk_charger *info, enum mmi_mux_channel channel, bool on);
+
 	int (*do_algorithm)(struct mtk_charger *info);
 	int (*enable_charging)(struct mtk_charger *info, bool en);
 	int (*do_event)(struct notifier_block *nb, unsigned long ev, void *v);
@@ -361,10 +274,6 @@ struct charger_custom_data {
 	int min_charger_voltage_2;
 	int max_dmivr_charger_current;
 
-	/*wireless charger*/
-	int wireless_factory_max_current;
-	int wireless_factory_max_input_current;
-
 	/* bc values*/
 	int bc_stop_charging_uisoc;
 	int bc_recharge_uisoc;
@@ -387,122 +296,7 @@ struct charger_data {
 	int input_current_limit_by_aicl;
 	int junction_temp_min;
 	int junction_temp_max;
-	int moto_chg_tcmd_ichg;
-	int moto_chg_tcmd_ibat;
-
-	int cp_ichg_limit;
 };
-
-/*moto mmi Functionality start*/
-struct mmi_zone  {
-	int		temp;
-	int		max_mv;
-	int		chg_iterm;
-};
-
-struct mmi_temp_zone {
-	int		temp_c;
-	int		norm_mv;
-	int		fcc_max_ma;
-	int		fcc_norm_ma;
-};
-
-#define MAX_NUM_STEPS 10
-enum mmi_temp_zones {
-	ZONE_FIRST = 0,
-	/* states 0-9 are reserved for zones */
-	ZONE_LAST = MAX_NUM_STEPS + ZONE_FIRST - 1,
-	ZONE_HOT,
-	ZONE_COLD,
-	ZONE_NONE = 0xFF,
-};
-
-enum mmi_chrg_step {
-	STEP_MAX,
-	STEP_NORM,
-	STEP_FULL,
-	STEP_FLOAT,
-	STEP_DEMO,
-	STEP_STOP,
-	STEP_NONE = 0xFF,
-};
-
-enum charging_limit_modes {
-	CHARGING_LIMIT_OFF,
-	CHARGING_LIMIT_RUN,
-	CHARGING_LIMIT_UNKNOWN,
-};
-
-struct mmi_params {
-	bool			init_done;
-	bool			factory_mode;
-	int			demo_mode;
-	bool			demo_discharging;
-
-	bool			factory_kill_armed;
-
-	/*adaptive charging*/
-	bool adaptive_charging_disable_ichg;
-	bool adaptive_charging_disable_ibat;
-	bool charging_enable_hz;
-	bool battery_charging_disable;
-
-	/* Charge Profile */
-	int			num_temp_zones;
-	struct mmi_temp_zone	*temp_zones;
-	enum mmi_temp_zones	pres_temp_zone;
-	enum mmi_chrg_step	pres_chrg_step;
-	int			chrg_taper_cnt;
-	int			temp_state;
-	int			chrg_iterm;
-	int			back_chrg_iterm;
-
-	int			num_ffc_zones;
-	struct mmi_zone	*ffc_zones;
-	int			num_normal_zones;
-	struct mmi_zone	*normal_zones;
-
-	bool			enable_charging_limit;
-	bool			is_factory_image;
-	enum charging_limit_modes	charging_limit_modes;
-	int			upper_limit_capacity;
-	int			lower_limit_capacity;
-	int			base_fv_mv;
-	int			vfloat_comp_mv;
-	int			batt_health;
-	int			batt_statues;
-	int			max_chrg_temp;
-	int			force_pmic_icl_ma;
-	int			force_cp_fcc_ma;
-
-	/*target parameter*/
-	int			target_fv;
-	bool			chg_disable;
-	int			target_fcc;
-	int			target_usb;
-	struct notifier_block	chg_reboot;
-	int			min_therm_current_limit;
-	int			charge_rate;
-	unsigned int	active_fast_alg;
-	int			typec_rp_max_current;
-	bool			enable_mux;
-	struct mmi_mux_chan	mux_channel;
-	int			wls_switch_en;
-	int			wls_boost_en;
-
-	int			pd_pmax_mw;
-	int			power_max_design_mw;
-	struct adapter_auth_data	apdo_cap;
-	int			pd_cap_max_watt;
-	int			vbus_h;
-	int			vbus_l;
-	int			charger_watt;
-	int			real_charger_type;
-	struct work_struct		notify_power_event_work;
-	struct mutex		power_info_lock;
-	bool			cid_state;
-};
-/*moto mmi Functionality end*/
 
 enum chg_data_idx_enum {
 	CHG1_SETTING,
@@ -564,7 +358,6 @@ struct mtk_charger {
 	struct power_supply *psy_hvdvchg2;
 
 	struct power_supply  *chg_psy;
-	struct power_supply  *wl_psy;
 	struct power_supply  *bc12_psy;
 	struct power_supply  *bat_psy;
 	struct power_supply  *bat2_psy;
@@ -588,7 +381,6 @@ struct mtk_charger {
 	int chr_type;
 	int usb_type;
 	int usb_state;
-	int pd_type;
 	int adapter_priority;
 	int en_cts_mode;
 
@@ -620,6 +412,7 @@ struct mtk_charger {
 	bool usb_unlimited;
 	bool charger_unlimited;
 	bool disable_charger;
+	bool bypass_charger;
 	bool disable_aicl;
 	int battery_temp;
 	bool can_charging;
@@ -705,7 +498,6 @@ struct mtk_charger {
 	/*charger IC charging status*/
 	bool is_charging;
 	bool is_cs_chg_done;
-	int wireless_online;
 
 	ktime_t uevent_time_check;
 
@@ -718,21 +510,6 @@ struct mtk_charger {
 	bool enable_boot_volt;
 	bool reset_boot_volt_times;
 
-	struct moto_chg_tcmd_client chg_tcmd_client;
-
-	struct mmi_params	mmi;
-	struct mutex mmi_mux_lock;
-
-	struct tcpc_device *tcpc_dev;
-	bool typecotp_charger;
-	bool typec_otp_sts;
-	bool dcp_otp_sts;
-	struct mutex typec_otp_lock;
-	/*typec connecter ntc thermal*/
-	struct thermal_cooling_device *tcd;
-	unsigned long typec_otp_max_state;
-	unsigned long typec_otp_cur_state;
-
 	/* adapter switch control */
 	int protocol_state;
 	int ta_capability;
@@ -741,13 +518,6 @@ struct mtk_charger {
 	/* battery control (bc) */
 	bool bc_enable;
 	bool bc_disable_charging;
-
-	/*Battery info*/
-	unsigned long		manufacturing_date;
-	unsigned long		first_usage_date;
-
-	bool fcnt_charge_support;
-	bool fcnt_schedule_chg;
 };
 
 static inline int mtk_chg_alg_notify_call(struct mtk_charger *info,
@@ -800,7 +570,6 @@ extern int mtk_adapter_protocol_init(struct mtk_charger *info);
 extern void mtk_check_ta_status(struct mtk_charger *info);
 /* functions for other */
 extern int mtk_chg_enable_vbus_ovp(bool enable);
-extern void aee_kernel_RT_Monitor_api_factory(void);
 
 #define ONLINE(idx, attach)		((idx & 0xf) << 4 | (attach & 0xf))
 #define ONLINE_GET_IDX(online)		((online >> 4) & 0xf)

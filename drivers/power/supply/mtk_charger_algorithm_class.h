@@ -25,8 +25,6 @@
 #define HVBP_ID  (1 << 5)
 #define PE5P_ID  (1 << 6)
 
-#define PEHV_ID (1 << 14)
-
 struct chg_alg_properties {
 	const char *alias_name;
 };
@@ -106,7 +104,6 @@ enum chg_alg_notifier_events {
 	EVT_VBUSOVP_ALARM,
 	EVT_BATPRO_DONE,
 	EVT_ALGO_STOP,
-	EVT_VDM_VERIFY,
 	EVT_MAX,
 };
 
@@ -128,8 +125,6 @@ struct chg_limit_setting {
 	int input_current_limit_dvchg1;
 	int charging_current_limit1;
 	int charging_current_limit2;
-	int mmi_fcc_limit;
-	int mmi_current_limit_dvchg1;
 	bool vbat_mon_en;
 	int adapter_priority;
 };
@@ -138,8 +133,6 @@ enum chg_alg_props {
 	ALG_MAX_VBUS,
 	ALG_LOG_LEVEL,
 	ALG_REF_VBAT,
-	ALG_WLC_STATE,
-	ALG_WLC_TX_MODE,
 };
 
 struct chg_alg_ops {

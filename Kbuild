@@ -540,6 +540,8 @@ tcpc_rt1711h-y := drivers/misc/mediatek/typec/tcpc/tcpc_rt1711h.o
 obj-m += rt_pd_manager.o
 rt_pd_manager-y := drivers/misc/mediatek/typec/tcpc/rt_pd_manager.o
 
+# Charging: MediaTek's own code (from the KJ7 6.12 tree), for LH7n's RT9471.
+# Fast charging (PD, PE, HL7139) is left out until normal charging is proven.
 obj-m += charger_class.o
 charger_class-y := drivers/power/supply/charger_class.o
 
@@ -569,41 +571,7 @@ CFLAGS_drivers/power/supply/mtk_pulse_charger.o += -DMTK_BASE=1
 
 obj-m += mtk_chg_type_det.o
 mtk_chg_type_det-y := drivers/power/supply/mtk_chg_type_det.o
-
-obj-m += mtk_pd_adapter.o
-mtk_pd_adapter-y := drivers/power/supply/mtk_pd_adapter.o
-CFLAGS_drivers/power/supply/mtk_pd_adapter.o += -DMTK_BASE=1
-
-obj-m += mtk_pd_charging.o
-mtk_pd_charging-y := \
-    drivers/power/supply/mtk_pd.o \
-    drivers/power/supply/mtk_pd_hal.o
-CFLAGS_drivers/power/supply/mtk_pd.o += -DMTK_BASE=1
-CFLAGS_drivers/power/supply/mtk_pd_hal.o += -DMTK_BASE=1
-
-obj-m += mtk_rfc_adapter.o
-mtk_rfc_adapter-y := drivers/power/supply/mtk_rfc_adapter.o
-
-# Charging algorithms and Transsion RFC adapter.
-obj-m += mtk_pep.o mtk_pep20.o mtk_pep40.o
-mtk_pep-y := drivers/power/supply/mtk_pe.o \
-    drivers/power/supply/mtk_pe_hal.o
-mtk_pep20-y := drivers/power/supply/mtk_pe2.o \
-    drivers/power/supply/mtk_pe2_hal.o
-mtk_pep40-y := drivers/power/supply/mtk_pe4.o \
-    drivers/power/supply/mtk_pe4_hal.o
-CFLAGS_drivers/power/supply/mtk_pe.o += -DMTK_BASE=1
-CFLAGS_drivers/power/supply/mtk_pe_hal.o += -DMTK_BASE=1
-CFLAGS_drivers/power/supply/mtk_pe2.o += -DMTK_BASE=1
-CFLAGS_drivers/power/supply/mtk_pe2_hal.o += -DMTK_BASE=1
-CFLAGS_drivers/power/supply/mtk_pe4.o += -DMTK_BASE=1
-CFLAGS_drivers/power/supply/mtk_pe4_hal.o += -DMTK_BASE=1
-
-obj-m += mtk_pep50.o
-mtk_pep50-y := drivers/power/supply/mtk_pe5.o \
-    drivers/power/supply/mtk_pe5_hal.o
-CFLAGS_drivers/power/supply/mtk_pe5.o += -DMTK_BASE=1
-CFLAGS_drivers/power/supply/mtk_pe5_hal.o += -DMTK_BASE=1
+CFLAGS_drivers/power/supply/mtk_chg_type_det.o += -DCONFIG_MTK_CHARGER=1
 
 obj-m += mt6358_battery.o
 mt6358_battery-y := \
@@ -974,13 +942,6 @@ mt6375-adc-y := drivers/iio/adc/mt6375-adc.o
 obj-m += mt6375-auxadc.o
 mt6375-auxadc-y := drivers/iio/adc/mt6375-auxadc.o
 
-obj-m += mt6375-charger.o
-mt6375-charger-y := drivers/power/supply/mt6375-charger.o
-CFLAGS_drivers/power/supply/mt6375-charger.o := \
-    -I$(DM)/drivers/power/supply \
-    -I$(DM)/drivers/misc/mediatek/typec/tcpc/inc \
-    -I$(DM)/drivers/misc/mediatek/power_throttling
-
 obj-m += tcpc_mt6375.o
 tcpc_mt6375-y := drivers/misc/mediatek/typec/tcpc/tcpc_mt6375.o
 CFLAGS_drivers/misc/mediatek/typec/tcpc/tcpc_mt6375.o := \
@@ -1226,14 +1187,6 @@ CFLAGS_drivers/power/supply/tran_common_class.o := -I$(DM)/drivers/power/supply
 # Richtek RT9471, the main charger of LH7n
 obj-m += rt9471.o
 rt9471-y := drivers/power/supply/rt9471.o
-
-obj-m += hl7138.o
-hl7138-y := drivers/power/supply/hl7138.o
-CFLAGS_drivers/power/supply/hl7138.o := -I$(DM)/drivers/power/supply
-
-obj-m += sc8950.o
-sc8950-y := drivers/power/supply/sc8950.o
-CFLAGS_drivers/power/supply/sc8950.o := -I$(DM)/drivers/power/supply
 
 PANEL_X6837_CFLAGS := -I$(DM)/drivers/gpu/drm/panel \
                       -I$(DM)/drivers/gpu/drm/mediatek/mediatek_v2 \

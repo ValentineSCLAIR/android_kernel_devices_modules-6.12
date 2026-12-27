@@ -926,11 +926,27 @@ static int __rt9471_set_mivr(struct rt9471_chip *chip, u32 mivr)
 	return rt9471_closest_reg_set(chip, F_VMIVR, mivr);
 }
 
+/*
+ * Upper limit for the input and the battery current. 500 mA, what a PC gives,
+ * until charging is proven on LH7n. 0: no limit.
+ */
+static unsigned int max_ma = 500;
+module_param(max_ma, uint, 0444);
+MODULE_PARM_DESC(max_ma, "Limit for input and charging current in mA, 0 for none");
+
+static u32 rt9471_cap_ua(struct rt9471_chip *chip, u32 ua)
+{
+	if (!max_ma || ua <= max_ma * 1000)
+		return ua;
+	dev_info(chip->dev, "%u uA capped to %u mA\n", ua, max_ma);
+	return max_ma * 1000;
+}
+
 static int __rt9471_set_aicr(struct rt9471_chip *chip, u32 aicr)
 {
 	dev_info(chip->dev, "%s aicr = %d\n", __func__, aicr);
 
-	return rt9471_closest_reg_set(chip, F_IAICR, aicr);
+	return rt9471_closest_reg_set(chip, F_IAICR, rt9471_cap_ua(chip, aicr));
 }
 
 static int __rt9471_set_cv(struct rt9471_chip *chip, u32 cv)
@@ -944,7 +960,7 @@ static int __rt9471_set_ichg(struct rt9471_chip *chip, u32 ichg)
 {
 	dev_info(chip->dev, "%s ichg = %d\n", __func__, ichg);
 
-	return rt9471_closest_reg_set(chip, F_CC, ichg);
+	return rt9471_closest_reg_set(chip, F_CC, rt9471_cap_ua(chip, ichg));
 }
 
 static int __rt9471_set_ieoc(struct rt9471_chip *chip, u32 ieoc)
@@ -3638,11 +3654,8 @@ static int rt9471_init_psy(struct rt9471_chip *chip)
 	return IS_ERR_OR_NULL(chip->psy);
 }
 
-/*
- * Read-only mode: log the chip's own settings and never write to it, not even
- * the watchdog. Default until the values are checked on LH7n.
- */
-static bool monitor = true;
+/* Read-only mode: log the chip's own settings and never write to it. */
+static bool monitor;
 module_param(monitor, bool, 0444);
 MODULE_PARM_DESC(monitor, "Only read and log the charger, never write to it");
 

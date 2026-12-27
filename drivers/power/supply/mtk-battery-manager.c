@@ -1118,13 +1118,7 @@ static int bs_psy_get_property(struct power_supply *psy,
 		val->intval = bs_data->bat_status;
 		break;
 	case POWER_SUPPLY_PROP_HEALTH:
-		if (bm->info) {
-			bs_data->bat_health = bm->info->mmi.batt_health;
-			pr_info("get batt_health successfully, bat_health:%d\n", bs_data->bat_health);
-		} else {
-			pr_err("bm->info is NULL\n");
-			bs_data->bat_health = POWER_SUPPLY_HEALTH_GOOD;
-		}
+		bs_data->bat_health = POWER_SUPPLY_HEALTH_GOOD;
 		val->intval = bs_data->bat_health;
 		break;
 	case POWER_SUPPLY_PROP_PRESENT:
