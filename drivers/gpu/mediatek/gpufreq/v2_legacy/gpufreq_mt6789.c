@@ -1193,13 +1193,10 @@ static unsigned int __gpufreq_custom_init_enable(void)
 	return GPUFREQ_CUST_INIT_ENABLE;
 }
 
-/*
- * Off: stay at the clock and voltage set by the bootloader. Changing them is
- * not verified on 6.12 yet.
- */
-static bool dvfs;
+/* Off: stay at the clock and voltage set by the bootloader */
+static bool dvfs = true;
 module_param(dvfs, bool, 0444);
-MODULE_PARM_DESC(dvfs, "Let the driver change the GPU clock and voltage (default off)");
+MODULE_PARM_DESC(dvfs, "Let the driver change the GPU clock and voltage (default on)");
 
 static unsigned int __gpufreq_dvfs_enable(void)
 {
@@ -1454,6 +1451,7 @@ static int __gpufreq_freq_scale_gpu(unsigned int freq_old, unsigned int freq_new
 	pcw = __gpufreq_calculate_pcw(freq_new, target_posdiv);
 	if (!pcw) {
 		GPUFREQ_LOGE("invalid PCW: 0x%x", pcw);
+		ret = GPUFREQ_EINVAL;
 		goto done;
 	}
 	pll = (0x80000000) | (target_posdiv << POSDIV_SHIFT) | pcw;
@@ -1469,11 +1467,20 @@ static int __gpufreq_freq_scale_gpu(unsigned int freq_old, unsigned int freq_new
 #endif
 
 	if (g_clk->clk_fhctl == g_clk->clk_main_parent) {
-		/* No clk_fhctl in 5.10 DT: park on CLOCK_SUB, program MFGPLL_CON1 directly, unpark */
+		/*
+		 * No clk_fhctl in this device tree: run from CLOCK_SUB, which is slower
+		 * than the lowest OPP, while the PLL changes. Keep the PLL on meanwhile.
+		 */
+		ret = clk_prepare_enable(g_clk->clk_main_parent);
+		if (unlikely(ret)) {
+			GPUFREQ_LOGE("fail to keep MFGPLL on (%d)", ret);
+			goto done;
+		}
 		__gpufreq_switch_clksrc(CLOCK_SUB);
 		writel(pll, MFGPLL_CON1);
 		udelay(20);
 		__gpufreq_switch_clksrc(CLOCK_MAIN);
+		clk_disable_unprepare(g_clk->clk_main_parent);
 	} else if (parking) {
 		/* freq scale up */
 		if (freq_new > freq_old) {
@@ -2556,6 +2563,17 @@ static int __gpufreq_init_opp_idx(void)
 	g_gpu.cur_volt = __gpufreq_get_real_vgpu();
 	g_gpu.cur_vsram = __gpufreq_get_real_vsram();
 
+	/* changing the PLL needs a side clock that is safe at the lowest voltage */
+	if (dvfs && g_clk->clk_fhctl == g_clk->clk_main_parent) {
+		unsigned long side_freq = clk_get_rate(g_clk->clk_sub_parent) / 1000;
+
+		GPUFREQ_LOGI("side clock: %lu", side_freq);
+		if (!side_freq || side_freq > working_table[g_gpu.min_oppidx].freq) {
+			GPUFREQ_LOGE("side clock is not usable, the GPU clock stays fixed");
+			dvfs = false;
+		}
+	}
+
 	/* init first OPP index */
 	if (!__gpufreq_dvfs_enable()) {
 		/* the first OPP which is at least as fast as the current clock */
@@ -3414,8 +3432,10 @@ static int __gpufreq_init_opp_table(struct platform_device *pdev)
 
 	/* init working OPP range */
 	segment_id = g_gpu.segment_id;
-	if ((segment_id == MT6789_SEGMENT) || g_max_freq_off_load)
+	if (g_max_freq_off_load)
 		g_gpu.segment_upbound = 7;
+	else if (segment_id == MT6789_SEGMENT)
+		g_gpu.segment_upbound = 0;
 	else if (segment_id == MT6789T_SEGMENT)
 		g_gpu.segment_upbound = 0;
 	else

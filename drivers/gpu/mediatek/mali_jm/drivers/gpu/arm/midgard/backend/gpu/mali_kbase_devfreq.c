@@ -36,6 +36,10 @@
 #include "mali_kbase_devfreq.h"
 #include <platform/mtk_platform_utils.h> /* MTK_INLINE */
 #include <mtk_ddk_define.h>  /* MTK_INLINE */
+#if IS_ENABLED(CONFIG_MALI_MTK_DEVFREQ_GOVERNOR)
+#include <platform/mtk_platform_common/mtk_platform_devfreq_governor.h>
+#include <platform/mtk_platform_common/mtk_platform_devfreq_thermal.h>
+#endif
 /**
  * get_voltage() - Get the voltage value corresponding to the nominal frequency
  *                 used by devfreq.
@@ -609,12 +613,88 @@ static void kbase_devfreq_work_term(struct kbase_device *kbdev)
 	destroy_workqueue(workq);
 }
 
+#if IS_ENABLED(CONFIG_MALI_MTK_DEVFREQ_GOVERNOR)
+/*
+ * The GPU clock belongs to gpufreq, so there are no clocks here. devfreq only
+ * passes the limit of the thermal zone on to gpufreq.
+ */
+static int kbase_devfreq_init_mtk(struct kbase_device *kbdev)
+{
+	struct devfreq_dev_profile *dp = &kbdev->devfreq_profile;
+	int err;
+
+	mtk_devfreq_governor_update_profile(dp);
+	dp->initial_freq = kbdev->current_nominal_freq;
+
+	if (kbase_devfreq_init_freq_table(kbdev, dp))
+		return -EFAULT;
+
+	if (!dp->max_state) {
+		kbase_devfreq_term_freq_table(kbdev);
+		return -ENODEV;
+	}
+	kbdev->gpu_props.gpu_freq_khz_max = dp->freq_table[0] / 1000;
+
+	kbdev->devfreq = devfreq_add_device(kbdev->dev, dp, MTK_GPU_DEVFREQ_GOVERNOR_DUMMY, NULL);
+	if (IS_ERR(kbdev->devfreq)) {
+		err = PTR_ERR(kbdev->devfreq);
+		kbdev->devfreq = NULL;
+		dev_err(kbdev->dev, "Fail to add devfreq device(%d)", err);
+		kbase_devfreq_term_freq_table(kbdev);
+		return err;
+	}
+
+	err = kbase_devfreq_work_init(kbdev);
+	if (err)
+		goto remove_device;
+
+	dev_set_drvdata(&kbdev->devfreq->dev, kbdev);
+
+	err = devfreq_register_opp_notifier(kbdev->dev, kbdev->devfreq);
+	if (err)
+		goto term_work;
+
+#if IS_ENABLED(CONFIG_DEVFREQ_THERMAL)
+	kbdev->devfreq_cooling = of_devfreq_cooling_register_power(
+		kbdev->dev->of_node, kbdev->devfreq, &mtk_devfreq_cooling_power_ops);
+	if (IS_ERR_OR_NULL(kbdev->devfreq_cooling)) {
+		err = PTR_ERR_OR_ZERO(kbdev->devfreq_cooling);
+		kbdev->devfreq_cooling = NULL;
+		err = err ? err : -ENODEV;
+		goto unregister_notifier;
+	}
+#endif
+	dev_info(kbdev->dev, "GPU cooling ready, %u steps, max %lu\n",
+		 dp->max_state, dp->freq_table[0]);
+
+	return 0;
+
+#if IS_ENABLED(CONFIG_DEVFREQ_THERMAL)
+unregister_notifier:
+	devfreq_unregister_opp_notifier(kbdev->dev, kbdev->devfreq);
+#endif
+term_work:
+	kbase_devfreq_work_term(kbdev);
+remove_device:
+	dev_err(kbdev->dev, "Failed to set up GPU cooling (%d)", err);
+	devfreq_remove_device(kbdev->devfreq);
+	kbdev->devfreq = NULL;
+
+	return err;
+}
+#endif /* CONFIG_MALI_MTK_DEVFREQ_GOVERNOR */
+
 int kbase_devfreq_init(struct kbase_device *kbdev)
 {
 	struct devfreq_dev_profile *dp;
 	int err;
 	unsigned int i;
 	bool free_devfreq_freq_table = true;
+
+#if IS_ENABLED(CONFIG_MALI_MTK_DEVFREQ_GOVERNOR)
+	if (kbdev->nr_clocks == 0)
+		return kbase_devfreq_init_mtk(kbdev);
+#endif
 
 	if (kbdev->nr_clocks == 0) {
 		dev_err(kbdev->dev, "Clock not available for devfreq\n");
@@ -750,6 +830,8 @@ void kbase_devfreq_term(struct kbase_device *kbdev)
 	kbase_devfreq_term_core_mask_table(kbdev);
 
 #if IS_ENABLED(CONFIG_DEVFREQ_THERMAL)
-	kbase_ipa_term(kbdev);
+	/* not set up without clocks, see kbase_devfreq_init_mtk() */
+	if (kbdev->nr_clocks)
+		kbase_ipa_term(kbdev);
 #endif
 }
