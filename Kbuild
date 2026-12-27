@@ -1586,3 +1586,7 @@ mainaf-y := \
 	drivers/misc/mediatek/lens/vcm/proprietary/main/common/gt9772af/GT9772AF.o
 
 ccflags-y += $(MAINAF_CFLAGS)
+
+# The GKI version needs Rust, which this build does not have
+obj-m += ashmem.o
+ashmem-y := drivers/misc/ashmem/ashmem.o
