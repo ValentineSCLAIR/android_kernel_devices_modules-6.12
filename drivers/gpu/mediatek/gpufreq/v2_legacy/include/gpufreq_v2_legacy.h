@@ -153,9 +153,12 @@ enum gpuppm_reserved_idx {
 	GPUPPM_KEEP_IDX    = -3,
 };
 
+/* same numbers as in gpufreq_v2.h, which ged and mali_kbase are built with */
 enum gpuppm_limiter {
 	LIMIT_SEGMENT = 0,
 	LIMIT_DEBUG = 1,
+	LIMIT_GPM3,
+	LIMIT_PEAK_POWER,
 	LIMIT_THERMAL_AP,
 	LIMIT_THERMAL_EB,
 	LIMIT_SRAMRC,
