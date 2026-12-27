@@ -2769,7 +2769,8 @@ static void mtk_ovl_layer_config(struct mtk_ddp_comp *comp, unsigned int idx,
 		    (fmt == DRM_FORMAT_RGBX8888 || fmt == DRM_FORMAT_BGRX8888 ||
 		     fmt == DRM_FORMAT_XRGB8888 || fmt == DRM_FORMAT_XBGR8888))
 			alpha_con = 0;
-		pixel_blend_mode = DRM_MODE_BLEND_COVERAGE;
+		pixel_blend_mode = (pending->modifier & MTK_FMT_PREMULTIPLIED) ?
+			DRM_MODE_BLEND_PREMULTI : DRM_MODE_BLEND_COVERAGE;
 	}
 
 	if (pixel_blend_mode == DRM_MODE_BLEND_PREMULTI)

@@ -369,6 +369,26 @@ static int mtk_plane_atomic_get_property(struct drm_plane *plane,
 	return -EINVAL;
 }
 
+/*
+ * The Android 12 composer marks its buffers with MTK_FMT_* flags under this
+ * vendor prefix. Without a callback, the DRM core only accepts linear buffers
+ * and rejects every frame that has a premultiplied layer.
+ */
+#define MTK_A12_MOD_PREFIX	(0x0aULL << 56)
+#define MTK_A12_MOD_FLAGS	((u64)(MTK_FMT_PREMULTIPLIED | MTK_FMT_SECURE))
+
+static bool mtk_plane_format_mod_supported(struct drm_plane *plane,
+					   uint32_t format, uint64_t modifier)
+{
+	if (modifier == DRM_FORMAT_MOD_LINEAR ||
+	    (modifier & ~MTK_A12_MOD_FLAGS) == MTK_A12_MOD_PREFIX)
+		return true;
+
+	pr_warn_ratelimited("%s: plane %u: format %p4cc modifier 0x%llx rejected\n",
+			    __func__, plane->base.id, &format, modifier);
+	return false;
+}
+
 static const struct drm_plane_funcs mtk_plane_funcs = {
 	.update_plane = drm_atomic_helper_update_plane,
 	.disable_plane = drm_atomic_helper_disable_plane,
@@ -378,6 +398,7 @@ static const struct drm_plane_funcs mtk_plane_funcs = {
 	.atomic_destroy_state = mtk_drm_plane_destroy_state,
 	.atomic_set_property = mtk_plane_atomic_set_property,
 	.atomic_get_property = mtk_plane_atomic_get_property,
+	.format_mod_supported = mtk_plane_format_mod_supported,
 };
 
 static int mtk_plane_atomic_check(struct drm_plane *plane,
