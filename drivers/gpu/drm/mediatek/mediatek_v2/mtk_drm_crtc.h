@@ -591,6 +591,8 @@ enum MTK_CRTC_PROP {
 	CRTC_PROP_DBI_COUNT_BLOCK_H,
 	CRTC_PROP_DBI_COUNT_BLOCK_V,
 	CRTC_PROP_DBI_COUNT_FENCE_IDX,
+	/* Needed by the Android 12 vendor composer, has no effect */
+	CRTC_PROP_SKIP_CONFIG,
 	CRTC_PROP_MAX,
 };
 

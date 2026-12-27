@@ -2761,6 +2761,17 @@ static void mtk_ovl_layer_config(struct mtk_ddp_comp *comp, unsigned int idx,
 			state->base.fb->format->has_alpha, state->base.pixel_blend_mode);
 	}
 
+	/* Same rules as the 5.10 driver: no constant blending, premultiplied by modifier only */
+	if (state->legacy_alpha) {
+		alpha_con = (unsigned int)pending->prop_val[PLANE_PROP_ALPHA_CON];
+		alpha = 0xFF & pending->prop_val[PLANE_PROP_PLANE_ALPHA];
+		if (alpha == 0xFF &&
+		    (fmt == DRM_FORMAT_RGBX8888 || fmt == DRM_FORMAT_BGRX8888 ||
+		     fmt == DRM_FORMAT_XRGB8888 || fmt == DRM_FORMAT_XBGR8888))
+			alpha_con = 0;
+		pixel_blend_mode = DRM_MODE_BLEND_COVERAGE;
+	}
+
 	if (pixel_blend_mode == DRM_MODE_BLEND_PREMULTI)
 		modifier |= MTK_FMT_PREMULTIPLIED;
 

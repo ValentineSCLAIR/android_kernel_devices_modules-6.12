@@ -121,6 +121,9 @@ enum MTK_PLANE_PROP {
 	PLANE_PROP_DIRTY_ROI_W,
 	PLANE_PROP_DIRTY_ROI_H,
 	PLANE_PROP_MODE,
+	/* Opacity as set by the Android 12 vendor composer */
+	PLANE_PROP_ALPHA_CON,
+	PLANE_PROP_PLANE_ALPHA,
 	PLANE_PROP_MAX,
 };
 
@@ -226,6 +229,8 @@ struct mtk_plane_state {
 
 	/* property */
 	uint64_t prop_val[PLANE_PROP_MAX];
+	/* use PLANE_PROP_ALPHA_CON and PLANE_PROP_PLANE_ALPHA, not the DRM alpha */
+	bool legacy_alpha;
 	enum mml_mode mml_mode;
 	struct mml_submit *mml_cfg;
 };

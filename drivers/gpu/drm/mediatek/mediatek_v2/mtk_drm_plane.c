@@ -176,6 +176,8 @@ static struct mtk_drm_property mtk_plane_property[PLANE_PROP_MAX] = {
 	{DRM_MODE_PROP_ATOMIC, "DIRTY_ROI_W", 0, ULONG_MAX, 0},
 	{DRM_MODE_PROP_ATOMIC, "DIRTY_ROI_H", 0, ULONG_MAX, 0},
 	{DRM_MODE_PROP_ATOMIC, "MODE", 0, UINT_MAX, 0},
+	{DRM_MODE_PROP_ATOMIC, "PLANE_PROP_ALPHA_CON", 0, 0x1, 0x1},
+	{DRM_MODE_PROP_ATOMIC, "PLANE_PROP_PLANE_ALPHA", 0, 0xFF, 0xFF},
 };
 
 static void mtk_plane_reset(struct drm_plane *plane)
@@ -197,6 +199,8 @@ static void mtk_plane_reset(struct drm_plane *plane)
 	/* Linux alpha property use 16 bit to convey alpha value, so set default to 0xFFFF */
 	plane->state->alpha = DRM_BLEND_ALPHA_OPAQUE;
 	plane->state->pixel_blend_mode = DRM_MODE_BLEND_PIXEL_NONE;
+	to_mtk_plane_state(plane->state)->prop_val[PLANE_PROP_ALPHA_CON] = 0x1;
+	to_mtk_plane_state(plane->state)->prop_val[PLANE_PROP_PLANE_ALPHA] = 0xFF;
 
 	state->base.plane = plane;
 	state->pending.format = DRM_FORMAT_RGB565;
@@ -252,6 +256,10 @@ mtk_plane_duplicate_state(struct drm_plane *plane)
 		state->prop_val[PLANE_PROP_OVL_CSC_SET_COLORTRANSFORM] =
 			old_state->prop_val[PLANE_PROP_OVL_CSC_SET_COLORTRANSFORM];
 	}
+
+	state->prop_val[PLANE_PROP_ALPHA_CON] = old_state->prop_val[PLANE_PROP_ALPHA_CON];
+	state->prop_val[PLANE_PROP_PLANE_ALPHA] = old_state->prop_val[PLANE_PROP_PLANE_ALPHA];
+	state->legacy_alpha = old_state->legacy_alpha;
 
 	state->pending = old_state->pending;
 	state->comp_state = old_state->comp_state;
@@ -320,6 +328,8 @@ static int mtk_plane_atomic_set_property(struct drm_plane *plane,
 	for (i = 0; i < PLANE_PROP_MAX; i++) {
 		if (mtk_plane->plane_property[i] == property) {
 			plane_state->prop_val[i] = val;
+			if (i == PLANE_PROP_ALPHA_CON || i == PLANE_PROP_PLANE_ALPHA)
+				plane_state->legacy_alpha = true;
 			DDPDBG("set property:%s %llu\n", property->name, val);
 			return ret;
 		}

@@ -21,6 +21,7 @@
 //#include <mt-plat/mtk_chip.h>
 #if IS_ENABLED(CONFIG_COMPAT)
 #include <linux/compat.h>
+#include <drm/drm_drv.h>
 #include <drm/drm_file.h>
 #include <drm/drm_ioctl.h>
 #endif
@@ -3849,6 +3850,44 @@ static int check_disp_info(struct drm_mtk_layering_info *disp_info)
 	return 0;
 }
 
+/* The layers of this call have the a12 layout. Protected by layering_rule_lock */
+static bool layers_a12;
+
+static int copy_layers_from_a12(struct drm_mtk_layer_config *dst, const void __user *src, int num)
+{
+	const struct drm_mtk_layer_config_a12 __user *u = src;
+	struct drm_mtk_layer_config_a12 old;
+	int i;
+
+	BUILD_BUG_ON(sizeof(old) != 60);
+	BUILD_BUG_ON(sizeof(old.same) != offsetof(struct drm_mtk_layer_config, buffer_alloc_id));
+	for (i = 0; i < num; i++) {
+		if (copy_from_user(&old, &u[i], sizeof(old)))
+			return -EFAULT;
+		memcpy(&dst[i], old.same, sizeof(old.same));
+		dst[i].compress = old.compress;
+		dst[i].secure = old.secure;
+	}
+	return 0;
+}
+
+static int copy_layers_to_a12(void __user *dst, const struct drm_mtk_layer_config *src, int num)
+{
+	struct drm_mtk_layer_config_a12 __user *u = dst;
+	struct drm_mtk_layer_config_a12 old;
+	int i;
+
+	memset(&old, 0, sizeof(old));
+	for (i = 0; i < num; i++) {
+		memcpy(old.same, &src[i], sizeof(old.same));
+		old.compress = src[i].compress;
+		old.secure = src[i].secure;
+		if (copy_to_user(&u[i], &old, sizeof(old)))
+			return -EFAULT;
+	}
+	return 0;
+}
+
 static int
 _copy_layer_info_from_disp(struct drm_mtk_layering_info *disp_info_user,
 			   int debug_mode, int disp_idx)
@@ -3889,6 +3928,14 @@ _copy_layer_info_from_disp(struct drm_mtk_layering_info *disp_info_user,
 	if (debug_mode) {
 		memcpy(l_info->input_config[disp_idx],
 		       disp_info_user->input_config[disp_idx], layer_size);
+	} else if (layers_a12) {
+		if (copy_layers_from_a12(l_info->input_config[disp_idx],
+				(const void __user *)disp_info_user->input_config[disp_idx],
+				layer_num)) {
+			DDPPR_ERR("%s:%d a12 copy failed, layers:%d\n",
+					__func__, __LINE__, layer_num);
+			return -EFAULT;
+		}
 	} else {
 		if (copy_from_user(l_info->input_config[disp_idx],
 				   disp_info_user->input_config[disp_idx],
@@ -3962,7 +4009,11 @@ _copy_layer_info_by_disp(struct drm_mtk_layering_info *disp_info_user,
 		memcpy(disp_info_user->input_config[disp_idx],
 		       l_info->input_config[disp_idx], layer_size);
 	} else {
-		if (copy_to_user(disp_info_user->input_config[disp_idx],
+		if (layers_a12)
+			ret = copy_layers_to_a12((void __user *)disp_info_user->input_config[disp_idx],
+						 l_info->input_config[disp_idx],
+						 disp_info_user->layer_num[disp_idx]);
+		else if (copy_to_user(disp_info_user->input_config[disp_idx],
 				 l_info->input_config[disp_idx], layer_size)) {
 			DDPINFO("[DISP][FB]: copy_to_user failed! line:%d\n",
 				__LINE__);
@@ -5716,6 +5767,72 @@ int mtk_layering_rule_ioctl(struct drm_device *dev, void *data,
 	mutex_unlock(&layering_rule_lock);
 
 	return 0;
+}
+
+/* DRM_IOCTL_MTK_LAYERING_RULE of the Android 12 vendor composer */
+long mtk_layering_rule_ioctl_a12(struct file *file, unsigned long arg)
+{
+	struct drm_file *file_priv = file->private_data;
+	struct drm_device *dev = file_priv->minor->dev;
+	void __user *argp = (void __user *)arg;
+	struct drm_mtk_layering_info_a12 old;
+	struct drm_mtk_layering_info *info;
+	int i, ret;
+
+	BUILD_BUG_ON(sizeof(old) != 168);
+
+	if (drm_dev_is_unplugged(dev))
+		return -ENODEV;
+	/* DRM_AUTH, as in the ioctl table */
+	if (!drm_is_render_client(file_priv) && !file_priv->authenticated)
+		return -EACCES;
+	if (copy_from_user(&old, argp, sizeof(old)))
+		return -EFAULT;
+	info = kzalloc(sizeof(*info), GFP_KERNEL);
+	if (!info)
+		return -ENOMEM;
+
+	for (i = 0; i < LYE_CRTC; i++) {
+		info->input_config[i] = u64_to_user_ptr(old.input_config[i]);
+		info->disp_mode[i] = old.disp_mode[i];
+		info->disp_mode_idx[i] = old.disp_mode_idx[i];
+		info->layer_num[i] = old.layer_num[i];
+		info->gles_head[i] = old.gles_head[i];
+		info->gles_tail[i] = old.gles_tail[i];
+		/* mml_cfg has another layout, and MML is not offered to user space */
+	}
+	info->hrt_num = old.hrt_num;
+	info->disp_idx = old.disp_idx;
+	info->disp_list = old.disp_list;
+	info->res_idx = old.res_idx;
+	info->hrt_weight = old.hrt_weight;
+	info->hrt_idx = old.hrt_idx;
+
+	mutex_lock(&layering_rule_lock);
+	layers_a12 = true;
+	ret = layering_rule_start(info, 0, dev);
+	layers_a12 = false;
+	mutex_unlock(&layering_rule_lock);
+	if (ret < 0)
+		DDPPR_ERR("a12 layering_rule_start error:%d\n", ret);
+
+	for (i = 0; i < LYE_CRTC; i++) {
+		old.disp_mode[i] = info->disp_mode[i];
+		old.disp_mode_idx[i] = info->disp_mode_idx[i];
+		old.layer_num[i] = info->layer_num[i];
+		old.gles_head[i] = info->gles_head[i];
+		old.gles_tail[i] = info->gles_tail[i];
+	}
+	old.hrt_num = info->hrt_num;
+	old.disp_idx = info->disp_idx;
+	old.disp_list = info->disp_list;
+	old.res_idx = info->res_idx;
+	old.hrt_weight = info->hrt_weight;
+	old.hrt_idx = info->hrt_idx;
+	kfree(info);
+
+	/* Like the normal ioctl, errors are only logged */
+	return copy_to_user(argp, &old, sizeof(old)) ? -EFAULT : 0;
 }
 
 #if IS_ENABLED(CONFIG_COMPAT)

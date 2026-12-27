@@ -11551,11 +11551,19 @@ EXPORT_SYMBOL(mtk_drm_compat_ioctl);
 #define mtk_drm_compat_ioctl NULL
 #endif
 
+static long mtk_drm_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
+{
+	/* Same command, but the struct layout differs in the middle */
+	if (cmd == DRM_IOCTL_MTK_LAYERING_RULE_A12)
+		return mtk_layering_rule_ioctl_a12(filp, arg);
+	return drm_ioctl(filp, cmd, arg);
+}
+
 static const struct file_operations mtk_drm_fops = {
 	.owner = THIS_MODULE,
 	.open = drm_open,
 	.release = drm_release,
-	.unlocked_ioctl = drm_ioctl,
+	.unlocked_ioctl = mtk_drm_ioctl,
 	.mmap = mtk_drm_gem_mmap,
 	.poll = drm_poll,
 	.read = drm_read,

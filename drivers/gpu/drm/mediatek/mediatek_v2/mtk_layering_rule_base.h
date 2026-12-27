@@ -244,6 +244,33 @@ bool mtk_is_layer_id_valid(struct drm_mtk_layering_info *disp_info,
 int mtk_layering_rule_ioctl(struct drm_device *drm, void *data,
 	struct drm_file *file_priv);
 #if IS_ENABLED(CONFIG_COMPAT)
+/* Layouts of the MT6789 Android 12 vendor composer (kernel 5.10) */
+struct drm_mtk_layer_config_a12 {
+	__u32 same[14];	/* ovl_id to clip */
+	__u8 compress;
+	__u8 secure;
+};
+
+struct drm_mtk_layering_info_a12 {
+	__u64 input_config[LYE_CRTC];
+	int disp_mode[LYE_CRTC];
+	int disp_mode_idx[LYE_CRTC];
+	int layer_num[LYE_CRTC];
+	int gles_head[LYE_CRTC];
+	int gles_tail[LYE_CRTC];
+	int hrt_num;
+	__u32 disp_idx;
+	__u32 disp_list;
+	int res_idx;
+	__u32 hrt_weight;
+	__u32 hrt_idx;
+	__u64 mml_cfg[LYE_CRTC];
+};
+
+#define DRM_IOCTL_MTK_LAYERING_RULE_A12 \
+	DRM_IOWR(DRM_COMMAND_BASE + DRM_MTK_LAYERING_RULE, struct drm_mtk_layering_info_a12)
+
+long mtk_layering_rule_ioctl_a12(struct file *file, unsigned long arg);
 int mtk_layering_rule_ioctl_compat(struct file *file, unsigned int cmd,
 	unsigned long arg);
 #endif
