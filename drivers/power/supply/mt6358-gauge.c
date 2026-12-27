@@ -2272,9 +2272,14 @@ static int psy_gauge_get_property(struct power_supply *psy,
 		val->intval = value * 100;
 		return 0;
 	case POWER_SUPPLY_PROP_TEMP:
-		gm = gauge->gm;
-		if (gm)
-			val->intval = gm->battery_temp * 10;
+		/*
+		 * Charging stops by this value, so measure it. gm->battery_temp
+		 * is otherwise only set at probe, to a 25 C placeholder.
+		 */
+		if (!gm || !gm->is_probe_done)
+			return -ENODATA;
+		gm->battery_temp = force_get_tbat(gm, false);
+		val->intval = gm->battery_temp * 10;
 		return 0;
 	case POWER_SUPPLY_PROP_VOLTAGE_NOW:
 		if (!gauge)

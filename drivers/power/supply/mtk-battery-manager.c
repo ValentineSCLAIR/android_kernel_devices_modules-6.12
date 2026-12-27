@@ -1092,6 +1092,17 @@ static int bm_update_psy_property(struct mtk_battery *gm, enum bm_psy_prop prop)
 	return ret_val;
 }
 
+/* The charger loads after the gauge, and LH7n's device tree has no link to it */
+static struct power_supply *bm_get_chg_psy(struct mtk_battery_manager *bm)
+{
+	struct power_supply *psy;
+
+	psy = devm_power_supply_get_by_phandle(bm->dev, "charger");
+	if (IS_ERR_OR_NULL(psy))
+		psy = power_supply_get_by_name("charger");
+	return psy;
+}
+
 static int bs_psy_get_property(struct power_supply *psy,
 	enum power_supply_property psp,
 	union power_supply_propval *val)
@@ -1343,9 +1354,7 @@ static int bs_psy_get_property(struct power_supply *psy,
 		break;
 	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_VOLTAGE:
 		if (IS_ERR_OR_NULL(bs_data->chg_psy)) {
-			bs_data->chg_psy = devm_power_supply_get_by_phandle(
-				bm->dev, "charger");
-			pr_err("%s retry to get chg_psy\n", __func__);
+			bs_data->chg_psy = bm_get_chg_psy(bm);
 		}
 		if (IS_ERR_OR_NULL(bs_data->chg_psy)) {
 			pr_err("%s Couldn't get chg_psy\n", __func__);
@@ -1426,11 +1435,11 @@ static void mtk_battery_external_power_changed(struct power_supply *psy)
 	}
 
 	if (IS_ERR_OR_NULL(chg_psy)) {
-		chg_psy = devm_power_supply_get_by_phandle(bm->dev,
-						       "charger");
-		pr_err("%s retry to get chg_psy\n", __func__);
+		chg_psy = bm_get_chg_psy(bm);
 		bs_data->chg_psy = chg_psy;
-	} else {
+	}
+
+	if (!IS_ERR_OR_NULL(chg_psy)) {
 		ret |= power_supply_get_property(chg_psy,
 			POWER_SUPPLY_PROP_ONLINE, &online);
 
@@ -2056,13 +2065,7 @@ static int mtk_bm_probe(struct platform_device *pdev)
 
 	kthread_run(battery_manager_routine_thread, bm, "battery_manager_thread");
 
-	bm->bs_data.chg_psy = devm_power_supply_get_by_phandle(&pdev->dev, "charger");
-	if (IS_ERR_OR_NULL(bm->bs_data.chg_psy))
-		bm->bs_data.chg_psy = power_supply_get_by_name("mtk-master-charger");
-	if (IS_ERR_OR_NULL(bm->bs_data.chg_psy))
-		bm->bs_data.chg_psy = power_supply_get_by_name("charger");
-	if (IS_ERR_OR_NULL(bm->bs_data.chg_psy))
-		pr_err("[%s]Fail to get chg_psy!\n", __func__);
+	bm->bs_data.chg_psy = bm_get_chg_psy(bm);
 
 	bm_battery_service_init(bm);
 	mtk_bm_create_netlink(pdev);

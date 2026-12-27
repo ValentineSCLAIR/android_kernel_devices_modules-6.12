@@ -200,9 +200,11 @@ int get_battery_temperature(struct mtk_charger *info)
 	} else {
 		tmp_ret = power_supply_get_property(bat_psy,
 			POWER_SUPPLY_PROP_TEMP, &prop);
-		if (tmp_ret < 0)
-			chr_debug("%s: %d\n", __func__, tmp_ret);
-		ret = prop.intval / 10;
+		if (tmp_ret < 0) {
+			chr_err("%s: %d\n", __func__, tmp_ret);
+			ret = 100;
+		} else
+			ret = prop.intval / 10;
 	}
 
 	chr_debug("%s:%d\n", __func__,
