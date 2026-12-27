@@ -233,7 +233,27 @@ static int mmi_get_batid_by_serialnumber(void)
 
 int fgauge_get_profile_id(struct mtk_battery *gm)
 {
-	return mmi_get_batid_by_serialnumber();
+	struct device_node *np = gm->gauge->pdev->dev.of_node;
+	char name[32];
+	int id = mmi_get_batid_by_serialnumber();
+	int i;
+
+	snprintf(name, sizeof(name), "battery%d_profile_t0", id);
+	if (of_property_present(np, name))
+		return id;
+
+	/*
+	 * The LH7n has no battery serial number, and its device tree only
+	 * describes the battery it ships with. Use the profile that exists
+	 * rather than the built-in table of some other battery.
+	 */
+	for (i = 0; i < TOTAL_BATTERY_NUMBER; i++) {
+		snprintf(name, sizeof(name), "battery%d_profile_t0", i);
+		if (of_property_present(np, name))
+			return i;
+	}
+
+	return id;
 }
 
 int get_iavg_gap(struct mtk_battery *gm)
@@ -1805,6 +1825,8 @@ void fg_check_bat_type(struct platform_device *dev,
 	if (bat_dect) {
 		fg_read_dts_val(gm, np, "bat_type", &(val), 1);
 		gm->battery_id = val;
+	} else {
+		gm->battery_id = fgauge_get_profile_id(gm);
 	}
 	bm_err(gm, "[%s] init battery type val:%d %d\n",
 		__func__, gm->battery_id, bat_dect);
@@ -2592,23 +2614,6 @@ void fg_custom_init_from_dts(struct platform_device *dev,
 		if (ret >= 0)
 			fg_custom_parse_table(gm, np, node_name,
 				fg_table_cust_data->fg_profile[i].fg_profile, column);
-
-		if (!of_find_property(np, "g_Q_MAX", NULL) &&
-		    fg_table_cust_data->fg_profile[i].size > 0) {
-			int sz = fg_table_cust_data->fg_profile[i].size;
-			int dt_qmax =
-				fg_table_cust_data->fg_profile[i].fg_profile[sz - 1].mah / 10;
-
-			if (dt_qmax > 0) {
-				fg_table_cust_data->fg_profile[i].q_max = dt_qmax;
-				if (!of_find_property(np, "g_Q_MAX_H_CURRENT", NULL))
-					fg_table_cust_data->fg_profile[i].q_max_h_current =
-						dt_qmax > 300 ? dt_qmax - 300 : dt_qmax;
-				bm_err(gm, "dts g_Q_MAX absent, derived t%d q_max=%d q_max_h=%d\n",
-					i, fg_table_cust_data->fg_profile[i].q_max,
-					fg_table_cust_data->fg_profile[i].q_max_h_current);
-			}
-		}
 
 		ret = snprintf(node_name, 50, "battery%d_r_ratio_profile_t%d_num", bat_id, i);
 		if (ret >= 0)

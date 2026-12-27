@@ -1343,6 +1343,8 @@ struct mtk_battery {
 
 	/*daemon version control*/
 	struct VersionControl fg_version;
+	/* the vendor's fuel gauge daemon was built for kernel 5.10 */
+	bool legacy_daemon;
 	int fg_mode;
 
 	/* hwocv swocv */
@@ -1558,7 +1560,7 @@ extern void mtk_irq_thread_init(struct mtk_battery *gm);
 /* Rsense setting */
 /* UNIT_MULTIPLE/CURR_MEASURE_20A MT6375 only */
 #define R_FG_VALUE				5	/* mOhm */
-#define UNIT_MULTIPLE			2
+#define UNIT_MULTIPLE			1
 #define CURR_MEASURE_20A	1
 
 #define EMBEDDED_SEL			0
@@ -1628,19 +1630,19 @@ extern void mtk_irq_thread_init(struct mtk_battery *gm);
 
 #define DIFF_SOC_SETTING				50	/* 0.01% */
 #define DIFF_BAT_TEMP_SETTING			1
-#define DIFF_BAT_TEMP_SETTING_C			1
+#define DIFF_BAT_TEMP_SETTING_C			10
 #define DISCHARGE_TRACKING_TIME			10
 #define CHARGE_TRACKING_TIME			60
 #define DIFFERENCE_FULLOCV_VTH			1000/* 0.1mV */
-#define CHARGE_PSEUDO_FULL_LEVEL		8000
+#define CHARGE_PSEUDO_FULL_LEVEL		5500
 #define FULL_TRACKING_BAT_INT2_MULTIPLY 6
 
 /* pre tracking */
 #define FG_PRE_TRACKING_EN	1
 #define VBAT2_DET_TIME		5
 #define VBAT2_DET_COUNTER	6
-#define VBAT2_DET_VOLTAGE1	34000
-#define VBAT2_DET_VOLTAGE2	30500
+#define VBAT2_DET_VOLTAGE1	34500
+#define VBAT2_DET_VOLTAGE2	32000
 #define VBAT2_DET_VOLTAGE3	35000
 #define VSYS_DET_VOLTAGE1	3100
 #define VSYS_DET_VOLTAGE2	3000
@@ -1694,8 +1696,8 @@ extern void mtk_irq_thread_init(struct mtk_battery *gm);
 #define VBAT_OLDOCV_DIFF			1000
 #define SWOCV_OLDOCV_DIFF_EMB		1000	/* 100mV */
 
-#define VIR_OLDOCV_DIFF_EMB			10000	/* 1000mV */
-#define VIR_OLDOCV_DIFF_EMB_LT		10000	/* 1000mV */
+#define VIR_OLDOCV_DIFF_EMB			5000	/* 1000mV */
+#define VIR_OLDOCV_DIFF_EMB_LT		5000	/* 1000mV */
 #define VIR_OLDOCV_DIFF_EMB_TMP		5
 
 #define TNEW_TOLD_PON_DIFF			5
@@ -1708,9 +1710,9 @@ extern void mtk_irq_thread_init(struct mtk_battery *gm);
 
 /* fgc & fgv threshold */
 #define DYNAMIC_VC_DIFF_SEL		2
-#define DIFFERENCE_FGC_FGV_TH1		500
+#define DIFFERENCE_FGC_FGV_TH1		300
 #define DIFFERENCE_FGC_FGV_TH2		500
-#define DIFFERENCE_FGC_FGV_TH3		500
+#define DIFFERENCE_FGC_FGV_TH3		300
 #define DIFFERENCE_FGC_FGV_TH1_C	500
 #define DIFFERENCE_FGC_FGV_TH2_C	500
 #define DIFFERENCE_FGC_FGV_TH3_C	500

@@ -146,6 +146,168 @@ void fg_cmd_check(struct mtk_battery *gm, struct afw_header *msg)
 	}
 }
 
+/*
+ * The Android 12 vendor image carries the fuel gauge daemon of the 5.10
+ * kernel. It speaks the same protocol, but its settings and tables lack the
+ * fields that were added later, and it takes the PTIM current with the
+ * opposite sign. Copy between the two layouts piece by piece.
+ */
+#define FG_LEGACY_DAEMON_CMDS	118
+#define FG_LEGACY_KERNEL_CMDS	17
+#define FG_LEGACY_CUST_LEN	776
+#define FG_LEGACY_TABLE_LEN	39020
+
+struct fg_legacy_xfer {
+	char *native;		/* start of the 6.12 structure */
+	char *wire;		/* the daemon's part of the old one */
+	int idx;		/* where that part starts, */
+	int size;		/* and how long it is */
+	int pos;		/* bytes of the old structure passed so far */
+	bool to_native;
+};
+
+static void fg_legacy_copy(struct fg_legacy_xfer *x, size_t offset, size_t len)
+{
+	int start = max(x->pos, x->idx);
+	int end = min(x->pos + (int)len, x->idx + x->size);
+
+	if (start < end) {
+		char *native = x->native + offset + (start - x->pos);
+		char *wire = x->wire + (start - x->idx);
+
+		if (x->to_native)
+			memcpy(native, wire, end - start);
+		else
+			memcpy(wire, native, end - start);
+	}
+	x->pos += len;
+}
+
+#define FG_CUST(field)	offsetof(struct fuel_gauge_custom_data, field)
+#define FG_CUST_END(field)	offsetofend(struct fuel_gauge_custom_data, field)
+#define FG_TABLES(field)	offsetof(struct fuel_gauge_table_custom_data, field)
+#define FG_TABLE(field)	offsetof(struct fuel_gauge_table, field)
+
+/* bat_bh_en, show_aging_period and all after record_log are new */
+#define FG_CUST_A	FG_CUST(bat_bh_en)
+#define FG_CUST_B	(FG_CUST(show_aging_period) - FG_CUST_END(bat_bh_en))
+#define FG_CUST_C	(FG_CUST_END(record_log) - FG_CUST_END(show_aging_period))
+static_assert(FG_CUST_A + FG_CUST_B + FG_CUST_C == FG_LEGACY_CUST_LEN);
+
+/* so are the R ratio settings and tables */
+#define FG_TABLE_A	FG_TABLE(r_ratio_active_table)
+#define FG_TABLE_B	(FG_TABLE(fg_r_profile) - FG_TABLE(size))
+#define FG_TABLES_END	(sizeof(struct fuel_gauge_table_custom_data) - \
+			 FG_TABLES(temperature_tb0))
+static_assert(FG_TABLES(enable_r_ratio) + MAX_TABLE * (FG_TABLE_A + FG_TABLE_B) +
+	      FG_TABLES_END == FG_LEGACY_TABLE_LEN);
+
+static void fg_legacy_copy_cust(struct fg_legacy_xfer *x, size_t base)
+{
+	fg_legacy_copy(x, base, FG_CUST_A);
+	fg_legacy_copy(x, base + FG_CUST_END(bat_bh_en), FG_CUST_B);
+	fg_legacy_copy(x, base + FG_CUST_END(show_aging_period), FG_CUST_C);
+}
+
+static void fg_legacy_copy_tables(struct fg_legacy_xfer *x, size_t base)
+{
+	int i;
+
+	fg_legacy_copy(x, base, FG_TABLES(enable_r_ratio));
+	for (i = 0; i < MAX_TABLE; i++) {
+		size_t table = base + FG_TABLES(fg_profile) +
+			i * sizeof(struct fuel_gauge_table);
+
+		fg_legacy_copy(x, table, FG_TABLE_A);
+		fg_legacy_copy(x, table + FG_TABLE(size), FG_TABLE_B);
+	}
+	fg_legacy_copy(x, base + FG_TABLES(temperature_tb0), FG_TABLES_END);
+}
+
+/* What the 5.10 kernel put into the fields that differ */
+static void fg_legacy_daemon_found(struct mtk_battery *gm)
+{
+	struct fuel_gauge_custom_data *cust = &gm->fg_cust_data;
+
+	if (gm->legacy_daemon)
+		return;
+
+	bm_err(gm, "the fuel gauge daemon is the one of kernel 5.10\n");
+	cust->versionID1 = FG_LEGACY_DAEMON_CMDS;
+	cust->versionID2 = FG_LEGACY_CUST_LEN;
+	cust->versionID3 = FG_LEGACY_KERNEL_CMDS;
+	memset((char *)cust + FG_CUST_END(bat_bh_en), 0,
+	       offsetofend(struct fuel_gauge_custom_data, fast_data_threshold_score) -
+	       FG_CUST_END(bat_bh_en));
+	gm->legacy_daemon = true;
+}
+
+static bool fg_legacy_version(const struct VersionControl *version)
+{
+	return version->daemon_cmds == FG_LEGACY_DAEMON_CMDS &&
+		version->kernel_cmds == FG_LEGACY_KERNEL_CMDS &&
+		version->custom_data_len == FG_LEGACY_CUST_LEN &&
+		version->custom_table_len == FG_LEGACY_TABLE_LEN;
+}
+
+/* Returns false if this is not a request for the old layout */
+static bool fg_legacy_transfer(struct mtk_battery *gm, int cmd,
+	struct afw_data_param *req, struct afw_data_param *reply)
+{
+	struct fg_legacy_xfer x = { .idx = req->idx, .size = req->size };
+	unsigned int total;
+
+	switch (cmd) {
+	case FG_DAEMON_CMD_GET_CUSTOM_SETTING:
+		total = FG_LEGACY_CUST_LEN;
+		break;
+	case FG_DAEMON_CMD_GET_CUSTOM_TABLE:
+		total = FG_LEGACY_TABLE_LEN;
+		break;
+	case FG_DAEMON_CMD_SEND_CUSTOM_TABLE:
+		total = FG_LEGACY_CUST_LEN + FG_LEGACY_TABLE_LEN;
+		break;
+	default:
+		return false;
+	}
+
+	if (req->total_size != total)
+		return false;
+
+	if (req->size > sizeof(req->input) || req->idx > total ||
+	    req->size > total - req->idx) {
+		bm_err(gm, "%s cmd:%d bad range %u+%u of %u\n",
+			__func__, cmd, req->idx, req->size, total);
+		return true;
+	}
+
+	fg_legacy_daemon_found(gm);
+
+	switch (cmd) {
+	case FG_DAEMON_CMD_GET_CUSTOM_SETTING:
+		x.native = (char *)&gm->fg_cust_data;
+		x.wire = reply->input;
+		fg_legacy_copy_cust(&x, 0);
+		break;
+	case FG_DAEMON_CMD_GET_CUSTOM_TABLE:
+		x.native = (char *)&gm->fg_table_cust_data;
+		x.wire = reply->input;
+		fg_legacy_copy_tables(&x, 0);
+		break;
+	default:
+		x.native = (char *)&gm->fg_data;
+		x.wire = req->input;
+		x.to_native = true;
+		fg_legacy_copy_cust(&x,
+			offsetof(struct fgd_cmd_param_t_custom, fg_cust_data));
+		fg_legacy_copy_tables(&x,
+			offsetof(struct fgd_cmd_param_t_custom, fg_table_cust_data));
+		break;
+	}
+
+	return true;
+}
+
 void fg_daemon_send_data(struct mtk_battery *gm,
 	int cmd, char *rcv, char *ret, int hash)
 {
@@ -168,6 +330,9 @@ void fg_daemon_send_data(struct mtk_battery *gm,
 		pret->total_size = prcv->total_size;
 		pret->size = prcv->size;
 		pret->idx = prcv->idx;
+
+	if (fg_legacy_transfer(gm, cmd, prcv, pret))
+		return;
 
 	switch (cmd) {
 	case FG_DAEMON_CMD_SEND_SD_DATA:
@@ -315,7 +480,9 @@ void fg_daemon_send_data(struct mtk_battery *gm,
 					gm->fg_version.custom_data_len,
 					gm->fg_version.custom_table_len);
 
-				if (gm->fg_version.daemon_cmds != FG_DAEMON_CMD_FROM_USER_NUMBER ||
+				if (fg_legacy_version(&gm->fg_version)) {
+					fg_legacy_daemon_found(gm);
+				} else if (gm->fg_version.daemon_cmds != FG_DAEMON_CMD_FROM_USER_NUMBER ||
 					gm->fg_version.kernel_cmds != FG_KERNEL_CMD_FROM_USER_NUMBER ||
 					gm->fg_version.custom_data_len !=
 						sizeof(struct fuel_gauge_custom_data) ||
@@ -379,6 +546,9 @@ void fg_daemon_get_data(struct mtk_battery *gm, int cmd,
 		pret->total_size = prcv->total_size;
 		pret->size = prcv->size;
 		pret->idx = prcv->idx;
+
+	if (fg_legacy_transfer(gm, cmd, prcv, pret))
+		return;
 
 	switch (cmd) {
 	case FG_DAEMON_CMD_GET_CUSTOM_SETTING:
@@ -3331,6 +3501,8 @@ static void mtk_battery_daemon_handler(struct mtk_battery *gm, void *nl_data,
 		int rac;
 
 		rac = 0;
+		if (gm->legacy_daemon)
+			rac = gauge_get_int_property(gm, GAUGE_PROP_PTIM_RESIST);
 
 		ret_msg->data_len += sizeof(rac);
 		memcpy(ret_msg->data, &rac, sizeof(rac));
@@ -3407,6 +3579,11 @@ static void mtk_battery_daemon_handler(struct mtk_battery *gm, void *nl_data,
 		/* bat_vol between 1.8V to 5V change unit to 0.1V */
 		if (ptim_bat_vol > 1800 && ptim_bat_vol < 5000)
 			ptim_bat_vol = ptim_bat_vol * 10;
+
+		/* the 5.10 daemon wants a discharge current to be positive */
+		if (gm->legacy_daemon &&
+		    (gm->init_flag == 1 || gm->bat_plug_out == 1 || gm->ptim_lk_v == 0))
+			ptim_R_curr = -ptim_R_curr;
 
 		ptim_vbat = ptim_bat_vol;
 		ptim_i = ptim_R_curr;
@@ -4022,7 +4199,10 @@ static void mtk_battery_daemon_handler(struct mtk_battery *gm, void *nl_data,
 		int imix;
 		bool valid = 0;
 
-		imix =  gauge_get_average_current(gm, &valid);
+		if (gm->legacy_daemon)
+			imix = UNIT_TRANS_10 * fg_get_imix(gm);
+		else
+			imix = gauge_get_average_current(gm, &valid);
 
 
 		ret_msg->data_len += sizeof(imix);
