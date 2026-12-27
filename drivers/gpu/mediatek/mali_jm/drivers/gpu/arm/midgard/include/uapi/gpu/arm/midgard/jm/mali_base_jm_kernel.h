@@ -543,9 +543,8 @@ struct base_jd_atom_v2 {
 	__u8 jobslot;
 	base_jd_core_req core_req;
 	__u8 padding[8];
-#if IS_ENABLED(CONFIG_MALI_MTK_GPU_BM_2)
-	u32 frame_nr;  /* frame number to the atom */
-#endif
+	/* Always here: MediaTek's MT6789 user space sends it (stride 72, or 64 for v2) */
+	u32 frame_nr;
 };
 
 /**
@@ -592,9 +591,8 @@ typedef struct base_jd_atom {
 	base_jd_core_req core_req;
 	__u8 renderpass_id;
 	__u8 padding[7];
-#if IS_ENABLED(CONFIG_MALI_MTK_GPU_BM_2)
-	u32 frame_nr;  /* frame number to the atom */
-#endif
+	/* Always here: MediaTek's MT6789 user space sends it (stride 72, or 64 for v2) */
+	u32 frame_nr;
 } base_jd_atom;
 
 /* Job chain event code bits
