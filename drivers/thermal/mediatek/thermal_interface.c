@@ -1261,11 +1261,14 @@ static ssize_t frs_info_store(struct kobject *kobj,
 	int enable, act, target_fps, tpcb, tpcb_slope;
 	int ap_headroom, n_sec_to_ttpcb;
 	int pid, diff;
-	int frs_target_fps, real_fps, target_tpcb, ptime;
+	/* the last four are missing in what 5.10 userspace writes */
+	int frs_target_fps = 0, real_fps = 0, target_tpcb = 0, ptime = 0;
+	int num;
 
-	if (sscanf(buf, "%10d,%10d,%10d,%10d,%10d,%10d,%10d,%10d,%10d,%10d,%10d,%10d,%10d", &enable, &act, &pid,
+	num = sscanf(buf, "%10d,%10d,%10d,%10d,%10d,%10d,%10d,%10d,%10d,%10d,%10d,%10d,%10d", &enable, &act, &pid,
 		&target_fps, &diff, &tpcb, &tpcb_slope, &ap_headroom, &n_sec_to_ttpcb,
-		&frs_target_fps, &real_fps, &target_tpcb, &ptime) == 13) {
+		&frs_target_fps, &real_fps, &target_tpcb, &ptime);
+	if (num == 13 || num == 9) {
 		if ((ap_headroom >= -1000) && (ap_headroom <= 1000)) {
 			if (tm_data.is_cputcm)
 				therm_intf_write_cputcm(ap_headroom, AP_NTC_HEADROOM_TCM_OFFSET);
@@ -1317,6 +1320,14 @@ static ssize_t cpu_atc_show(struct kobject *kobj, struct kobj_attribute *attr,
 
 	return len;
 }
+
+/* The name the 5.10 kernel used, which the vendor's thermal_core reads */
+static ssize_t atc_show(struct kobject *kobj, struct kobj_attribute *attr,
+	char *buf)
+{
+	return cpu_atc_show(kobj, attr, buf);
+}
+
 #ifdef TCM_REBOOT
 #define CPU_COOLER_DEBUG_THERMAL_SRAM_LEN (12)
 
@@ -2304,6 +2315,7 @@ static struct kobj_attribute frs_info_attr = __ATTR_RW(frs_info);
 static struct kobj_attribute cpu_temp_attr = __ATTR_RO(cpu_temp);
 static struct kobj_attribute headroom_info_attr = __ATTR_RO(headroom_info);
 static struct kobj_attribute cpu_atc_attr = __ATTR_RO(cpu_atc);
+static struct kobj_attribute atc_attr = __ATTR_RO(atc);
 #ifdef TCM_REBOOT
 static struct kobj_attribute cpu_reboot_attr = __ATTR_RW(cpu_reboot);
 #endif
@@ -2352,6 +2364,7 @@ static struct attribute *thermal_attrs[] = {
 	&cpu_temp_attr.attr,
 	&headroom_info_attr.attr,
 	&cpu_atc_attr.attr,
+	&atc_attr.attr,
 #ifdef TCM_REBOOT
 	&cpu_reboot_attr.attr,
 #endif
