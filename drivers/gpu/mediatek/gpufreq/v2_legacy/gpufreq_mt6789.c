@@ -1193,9 +1193,17 @@ static unsigned int __gpufreq_custom_init_enable(void)
 	return GPUFREQ_CUST_INIT_ENABLE;
 }
 
+/*
+ * Off: stay at the clock and voltage set by the bootloader. Changing them is
+ * not verified on 6.12 yet.
+ */
+static bool dvfs;
+module_param(dvfs, bool, 0444);
+MODULE_PARM_DESC(dvfs, "Let the driver change the GPU clock and voltage (default off)");
+
 static unsigned int __gpufreq_dvfs_enable(void)
 {
-	return GPUFREQ_DVFS_ENABLE;
+	return GPUFREQ_DVFS_ENABLE && dvfs;
 }
 
 /* API: set/reset DVFS state with lock */
@@ -2550,8 +2558,25 @@ static int __gpufreq_init_opp_idx(void)
 
 	/* init first OPP index */
 	if (!__gpufreq_dvfs_enable()) {
+		/* the first OPP which is at least as fast as the current clock */
+		int need = oppidx;
+
+		if (need > 0 && cur_freq > working_table[need].freq)
+			need--;
+
 		g_dvfs_state = DVFS_DISABLE;
 		GPUFREQ_LOGI("DVFS state: 0x%x, disable DVFS", g_dvfs_state);
+		GPUFREQ_LOGI("fixed Freq: %d, Volt: %d, Vsram: %d, OPP[%d] needs Freq: %d, Volt: %d, Vsram: %d",
+			cur_freq, g_gpu.cur_volt, g_gpu.cur_vsram, need, working_table[need].freq,
+			working_table[need].volt, working_table[need].vsram);
+
+		if (!cur_freq || cur_freq > working_table[0].freq ||
+		    g_gpu.cur_volt < working_table[need].volt ||
+		    g_gpu.cur_vsram < working_table[need].vsram) {
+			GPUFREQ_LOGE("unsafe clock and voltage from the bootloader, GPU stays unused");
+			ret = GPUFREQ_EINVAL;
+			goto done;
+		}
 
 		/* set OPP once if DVFS is disabled but custom init is enabled */
 		if (__gpufreq_custom_init_enable()) {
@@ -3102,7 +3127,8 @@ static void __gpufreq_avs_adjustment(void)
 		temp_freq *= 1000;
 		/* verify with signoff Freq */
 		if (temp_freq != g_gpu.signed_table[oppidx].freq) {
-			__gpufreq_abort("OPP[%02d*]: AVS efuse[%d].freq(%d) != signed-off.freq(%d)",
+			/* keep the signed-off voltages, which are never lower */
+			GPUFREQ_LOGE("OPP[%02d*]: AVS efuse[%d].freq(%d) != signed-off.freq(%d)",
 				oppidx, i, temp_freq, g_gpu.signed_table[oppidx].freq);
 			return;
 		}
