@@ -1223,6 +1223,10 @@ obj-m += tran_common_class.o
 tran_common_class-y := drivers/power/supply/tran_common_class.o
 CFLAGS_drivers/power/supply/tran_common_class.o := -I$(DM)/drivers/power/supply
 
+# Richtek RT9471, the main charger of LH7n
+obj-m += rt9471.o
+rt9471-y := drivers/power/supply/rt9471.o
+
 obj-m += hl7138.o
 hl7138-y := drivers/power/supply/hl7138.o
 CFLAGS_drivers/power/supply/hl7138.o := -I$(DM)/drivers/power/supply
