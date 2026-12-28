@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: GPL-2.0
+# For the quick compile check. The full build lists these in the top Kbuild.
+obj-m += oplus_afs_config.o
+oplus_afs_config-y := afs_config.o
+obj-m += horae_shell_temp.o

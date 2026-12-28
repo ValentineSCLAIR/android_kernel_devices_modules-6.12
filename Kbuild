@@ -1473,6 +1473,12 @@ CFLAGS_drivers/media/platform/mtk-jpeg/mtk_jpeg_dec_hw.o := $(MTK_JPEG_CFLAGS)
 CFLAGS_drivers/media/platform/mtk-jpeg/mtk_jpeg_dec_parse.o := $(MTK_JPEG_CFLAGS)
 CFLAGS_drivers/media/platform/mtk-jpeg/mtk_jpeg_enc_hw.o := $(MTK_JPEG_CFLAGS)
 
+# OPlus interfaces that the realme UI system uses
+obj-m += oplus_afs_config.o
+oplus_afs_config-y := drivers/misc/oplus/afs_config.o
+obj-m += horae_shell_temp.o
+horae_shell_temp-y := drivers/misc/oplus/horae_shell_temp.o
+
 ifeq ($(X6837_RPS_LEGACY_STUB),y)
 CFLAGS_x6837_mtk_dbg_stubs.o += -DX6837_RPS_LEGACY_STUB
 else
