@@ -2622,7 +2622,12 @@ static int mtk_i2c_parse_dt(struct device_node *np, struct mtk_i2c *i2c)
 	of_property_read_u32(np, "ch-offset-ccu", &i2c->ch_offset_ccu);
 	of_property_read_u32(np, "ch-offset-dma", &i2c->ch_offset_dma);
 	i2c->ctrl_irq_sel = of_property_read_bool(np, "mediatek,control-irq-sel");
-	i2c->ctrl_rs_stop = of_property_read_bool(np, "mediatek,control-rs-stop");
+	/*
+	 * End each message of a merged write with a stop, as the 5.10 driver
+	 * does. Its device tree does not have "mediatek,control-rs-stop", and
+	 * the GC8034 camera does not accept repeated starts between writes.
+	 */
+	i2c->ctrl_rs_stop = true;
 	dev_info(i2c->dev, "clk_src=%d, offset_i2c=0x%x, offset_scp=0x%x,\n"
 			   "offset_dma=0x%x, irq_sel=%d, rs_stop=%d\n",
 			   i2c->clk_src_in_hz, i2c->ch_offset_i2c, i2c->ch_offset_scp,
