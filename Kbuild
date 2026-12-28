@@ -873,6 +873,10 @@ obj-m += flashlight.o
 flashlight-y := \
     drivers/misc/mediatek/flashlight/flashlight-core.o \
     drivers/misc/mediatek/flashlight/flashlight-device.o
+CFLAGS_drivers/misc/mediatek/flashlight/flashlight-device.o := -DCONFIG_MTK_FLASHLIGHT_AW36515
+
+obj-m += flashlights-aw36515.o
+flashlights-aw36515-y := drivers/misc/mediatek/flashlight/flashlights-aw36515.o
 
 obj-m += hf_manager.o
 hf_manager-y := drivers/misc/mediatek/sensor/2.0/core/hf_manager.o

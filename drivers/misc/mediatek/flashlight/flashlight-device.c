@@ -93,6 +93,12 @@ const struct flashlight_device_id flashlight_id[] = {
 	/* {TYPE, CT, PART, "NAME", CHANNEL, DECOUPLE} */
 	{0, 0, 0, "flashlights-lm3642", 0, 0},
 };
+#elif defined(CONFIG_MTK_FLASHLIGHT_AW36515)
+const struct flashlight_device_id flashlight_id[] = {
+	/* {TYPE, CT, PART, "NAME", CHANNEL, DECOUPLE} */
+	{0, 0, 0, "flashlights-aw36515", 1, 1},
+	{1, 0, 0, "flashlights-aw36515", 0, 1},
+};
 #elif IS_ENABLED(CONFIG_MTK_FLASHLIGHT_OCP81375)
 const struct flashlight_device_id flashlight_id[] = {
 	/* {TYPE, CT, PART, "NAME", CHANNEL, DECOUPLE} */
