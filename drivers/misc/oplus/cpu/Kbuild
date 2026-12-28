@@ -46,3 +46,8 @@ oplus_bsp_game_opt-y := $(addprefix game_opt/, \
 
 obj-m += oplus_bsp_cpufreq_health.o
 oplus_bsp_cpufreq_health-y := cpufreq_health/cpufreq_health.o
+
+# /proc/oplus_frame_boost, through which the ROM controls frame boost
+obj-m += ua_cpu_ioctl.o
+ua_cpu_ioctl-y := $(addprefix uad/ua_ioctl/, \
+	ua_ioctl_common.o frame_ioctl.o)
