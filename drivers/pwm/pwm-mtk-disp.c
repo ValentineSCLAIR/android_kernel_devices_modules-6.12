@@ -249,6 +249,9 @@ static int mtk_disp_pwm_apply(struct pwm_chip *chip, struct pwm_device *pwm,
 		period--;
 
 	high_width = mul_u64_u64_div_u64(state->duty_cycle, rate, div);
+	/* The lowest levels are less than one step: dim, but not off */
+	if (!high_width && state->duty_cycle)
+		high_width = 1;
 	value = period | (high_width << PWM_HIGH_WIDTH_SHIFT);
 
 	pr_notice("%s rate[%llx] clk_div[%u] div[%llx] high_width[%u] value[%u] period[%u]",
