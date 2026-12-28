@@ -1356,6 +1356,29 @@ static int zram_read_from_zspool(struct zram *zram, struct page *page,
 	return ret;
 }
 
+#ifdef CONFIG_HYBRIDSWAP_CORE
+/*
+ * Bring the object back if it is on the storage device. OnePlus' 6.12 source
+ * does not call hybridswap_fault_out() at all, so that every such page was
+ * lost. The slot is locked before and after; the lock is dropped meanwhile.
+ *
+ * This runs inside zram's submit_bio. The block layer holds back what is
+ * submitted there until zram returns, but zram waits for this read: take the
+ * list away for the time of the read, so that it goes out at once. The storage
+ * device is a loop or a real disk, never zram itself.
+ */
+static int zram_fault_in(struct zram *zram, u32 index)
+{
+	struct bio_list *held = current->bio_list;
+	int ret;
+
+	current->bio_list = NULL;
+	ret = hybridswap_fault_out(zram, index);
+	current->bio_list = held;
+	return ret;
+}
+#endif
+
 static int zram_read_page(struct zram *zram, struct page *page, u32 index,
 			  struct bio *parent)
 {
@@ -1363,12 +1386,7 @@ static int zram_read_page(struct zram *zram, struct page *page, u32 index,
 
 	zram_slot_lock(zram, index);
 #ifdef CONFIG_HYBRIDSWAP_CORE
-	/*
-	 * Bring the object back if it is on the storage device. This drops the
-	 * lock while it waits. OnePlus' 6.12 source lacks this call, so that
-	 * every such page was lost.
-	 */
-	ret = hybridswap_fault_out(zram, index);
+	ret = zram_fault_in(zram, index);
 	if (unlikely(ret)) {
 		zram_slot_unlock(zram, index);
 		pr_err("hybridswap read failed! err=%d, page=%u\n", ret, index);

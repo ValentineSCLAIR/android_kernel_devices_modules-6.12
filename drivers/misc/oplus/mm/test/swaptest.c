@@ -328,6 +328,9 @@ int main(void)
 	node("/dev/zram0", Z "dev");
 	put("/proc/sys/vm/swappiness", "160");
 	put("/proc/sys/vm/overcommit_memory", "1");
+	/* Show where a process hangs, soon */
+	put("/proc/sys/kernel/hung_task_timeout_secs", "30");
+	put("/proc/sys/kernel/hung_task_all_cpu_backtrace", "1");
 	mkdir(M "apps", 0755); mkdir(M "apps/a", 0755); mkdir(M "apps/b", 0755);
 	/* The kernel hands "swaptest=zstdn" from its command line to init */
 	if (getenv("swaptest")) {
