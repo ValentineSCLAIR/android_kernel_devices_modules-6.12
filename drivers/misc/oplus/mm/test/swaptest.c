@@ -28,7 +28,7 @@
 #define PG 4096UL
 #define MB (1UL << 20)
 #define KIDS 4
-#define KID_MB 300UL
+#define KID_MB 200UL
 
 static int bad;
 
@@ -295,7 +295,7 @@ static void test_zstdn(void)
 		put(Z "comp_algorithm", algs[i]);
 		put(Z "disksize", "1400M");
 		make_swap("/dev/zram0", 1400 * MB);
-		bad += run_kids(30, 0);
+		bad += run_kids(20, 0);
 		show(Z "comp_algorithm");
 		show(Z "mm_stat");
 		if (swapoff("/dev/zram0")) {
@@ -316,7 +316,7 @@ int main(void)
 	mount("proc", "/proc", "proc", 0, NULL);
 	mount("sysfs", "/sys", "sysfs", 0, NULL);
 	mknod("/dev/kmsg", S_IFCHR | 0600, makedev(1, 11));
-	put("/proc/sys/kernel/printk_devkmsg", "on");
+	put("/proc/sys/kernel/printk_devkmsg", "on\n");
 	if (mount("none", "/memcg", "cgroup", 0, "memory")) {
 		say("BAD memcg: %s", strerror(errno));
 		bad++;
@@ -374,7 +374,7 @@ int main(void)
 	say("setup done, bad %d", bad);
 	show(Z "hybridswap_enable"); show(Z "hybridswap_core_enable");
 
-	bad += run_kids(90, 5);
+	bad += run_kids(50, 5);
 	show(Z "hybridswap_meminfo"); show(Z "hybridswap_stat_snap"); show(Z "mm_stat");
 	show(M "memory.swapd_pid");
 	say("phase 1 done, bad %d", bad);

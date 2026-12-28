@@ -1362,6 +1362,19 @@ static int zram_read_page(struct zram *zram, struct page *page, u32 index,
 	int ret;
 
 	zram_slot_lock(zram, index);
+#ifdef CONFIG_HYBRIDSWAP_CORE
+	/*
+	 * Bring the object back if it is on the storage device. This drops the
+	 * lock while it waits. OnePlus' 6.12 source lacks this call, so that
+	 * every such page was lost.
+	 */
+	ret = hybridswap_fault_out(zram, index);
+	if (unlikely(ret)) {
+		zram_slot_unlock(zram, index);
+		pr_err("hybridswap read failed! err=%d, page=%u\n", ret, index);
+		return ret;
+	}
+#endif
 	if (!zram_test_flag(zram, index, ZRAM_WB)) {
 		/* Slot should be locked through out the function call */
 		ret = zram_read_from_zspool(zram, page, index);
