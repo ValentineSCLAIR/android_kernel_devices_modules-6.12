@@ -5,6 +5,7 @@
 
 #include <linux/sched.h>
 #include <linux/seq_file.h>
+#include <linux/sched/clock.h>
 #include <linux/sched/cpufreq.h>
 #include <linux/syscore_ops.h>
 #include <drivers/android/binder_internal.h>
@@ -1809,10 +1810,14 @@ static inline bool should_update_cpufreq(u64 wallclock, struct frame_group *grp,
 
 static inline void cpufreq_update_util_wrap(struct rq *rq, unsigned int flags)
 {
+	struct update_util_data *data;
 	unsigned long lock_flags;
 
 	raw_spin_lock_irqsave(&freq_protect_lock, lock_flags);
-	cpufreq_update_util(rq, flags);
+	/* The other queue's clock is not up to date here, nor is its lock held */
+	data = rcu_dereference_sched(*per_cpu_ptr(&cpufreq_update_util_data, cpu_of(rq)));
+	if (data)
+		data->func(data, sched_clock(), flags);
 	raw_spin_unlock_irqrestore(&freq_protect_lock, lock_flags);
 }
 

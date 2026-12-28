@@ -11,6 +11,7 @@
 #include "frame_debug.h"
 #include <linux/sched.h>
 #include <kernel/sched/sched.h>
+#include <linux/sched/clock.h>
 #include <linux/sched/cpufreq.h>
 #include <linux/cpufreq.h>
 #include <linux/sched/task.h>
@@ -76,10 +77,14 @@ EXPORT_SYMBOL(get_cfbt_current_scene);
 
 static inline void cpufreq_update_util_wrap(struct rq *rq, unsigned int flags)
 {
+	struct update_util_data *data;
 	unsigned long lock_flags;
 
 	raw_spin_lock_irqsave(&cfbt_freq_protect_lock, lock_flags);
-	cpufreq_update_util(rq, flags);
+	/* The other queue's clock is not up to date here, nor is its lock held */
+	data = rcu_dereference_sched(*per_cpu_ptr(&cpufreq_update_util_data, cpu_of(rq)));
+	if (data)
+		data->func(data, sched_clock(), flags);
 	raw_spin_unlock_irqrestore(&cfbt_freq_protect_lock, lock_flags);
 }
 
