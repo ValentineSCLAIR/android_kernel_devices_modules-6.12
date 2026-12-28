@@ -16,6 +16,9 @@
  */
 struct IMGSENSOR_SENSOR_LIST
 	gimgsensor_sensor_list[MAX_NUM_OF_SUPPORT_SENSOR] = {
+#if defined(HI5021Q_MIPI_RAW)
+{HI5021Q_SENSOR_ID, SENSOR_DRVNAME_HI5021Q_MIPI_RAW, HI5021Q_MIPI_RAW_SensorInit},
+#endif
 #if defined(CONFIG_MOT_TAIPEI_CAMERA_PROJECT)
 //+Begin: Taipei project.
 #if defined(MOT_TAIPEI_S5KJNS_MIPI_RAW)

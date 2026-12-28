@@ -3,6 +3,7 @@
  * Copyright (c) 2019 MediaTek Inc.
  */
 
+#include <linux/delay.h>
 #include <linux/pinctrl/consumer.h>
 #include "gpio.h"
 #include "platform_common.h"
@@ -138,6 +139,7 @@ static enum IMGSENSOR_RETURN gpio_set(
 	enum IMGSENSOR_HW_PIN_STATE pin_state)
 {
 	struct pinctrl_state  *ppinctrl_state;
+	struct pinctrl_state  *vs2pmu = NULL;
 	struct GPIO           *pgpio = (struct GPIO *)pinstance;
 	enum   GPIO_STATE      gpio_state;
 	unsigned int pin_index = 0;
@@ -172,10 +174,13 @@ static enum IMGSENSOR_RETURN gpio_set(
 
 	mutex_lock(pgpio->pgpio_mutex);
 
-	if (pin == IMGSENSOR_HW_PIN_DOVDD && sensor_idx_uint < 2) {
-		struct pinctrl_state *vs = x6837_vs2pmu_state[sensor_idx_uint][gpio_state];
-		if (!IS_ERR_OR_NULL(vs))
-			pinctrl_select_state(pgpio->ppinctrl, vs);
+	/* VS2 feeds the camera LDOs: on 1 ms before VCAMIO, off after it */
+	if (pin == IMGSENSOR_HW_PIN_DOVDD && sensor_idx_uint < 2)
+		vs2pmu = x6837_vs2pmu_state[sensor_idx_uint][gpio_state];
+
+	if (!IS_ERR_OR_NULL(vs2pmu) && gpio_state == GPIO_STATE_H) {
+		pinctrl_select_state(pgpio->ppinctrl, vs2pmu);
+		usleep_range(1000, 1100);
 	}
 
 	if (ppinctrl_state != NULL && !IS_ERR(ppinctrl_state))
@@ -183,6 +188,9 @@ static enum IMGSENSOR_RETURN gpio_set(
 	else
 		PK_DBG("%s : pinctrl err, PinIdx %d, Val %d\n",
 			__func__, pin, pin_state);
+
+	if (!IS_ERR_OR_NULL(vs2pmu) && gpio_state == GPIO_STATE_L)
+		pinctrl_select_state(pgpio->ppinctrl, vs2pmu);
 
 	mutex_unlock(pgpio->pgpio_mutex);
 

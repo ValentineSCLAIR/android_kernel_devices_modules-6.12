@@ -135,6 +135,10 @@
 #define SENSOR_DRVNAME_MOT_TAIPEI_S5K4H7_MIPI_RAW          "mot_taipei_s5k4h7_mipi_raw"
 //+end
 
+/* TECNO POVA 5 (LH7n) */
+#define HI5021Q_SENSOR_ID                         0x5021
+#define SENSOR_DRVNAME_HI5021Q_MIPI_RAW           "hi5021q_mipi_raw"
+
   /* Bogota */
 #define MOT_BOGOTA_IMX882_SENSOR_ID                       0x8202
 #define SENSOR_DRVNAME_MOT_BOGOTA_IMX882_MIPI_RAW        "mot_bogota_imx882_mipi_raw"

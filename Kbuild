@@ -1488,7 +1488,7 @@ CFLAGS_drivers/misc/mediatek/mddp/filter/mddp_f_dev.o := $(MDDP_CFLAGS)
 CFLAGS_drivers/misc/mediatek/mddp/filter/mddp_filter.o := $(MDDP_CFLAGS)
 CFLAGS_drivers/misc/mediatek/mddp/usage/mddp_usage.o := $(MDDP_CFLAGS)
 
-# Camera imgsensor_isp6s and mainaf (X6837)
+# Camera imgsensor_isp6s and mainaf (LH7n)
 IMGSENSOR_CFLAGS := -I$(DM)/drivers/misc/mediatek/imgsensor/inc \
                     -I$(DM)/drivers/misc/mediatek/imgsensor/src/common/v1_1 \
                     -I$(DM)/drivers/misc/mediatek/imgsensor/src/common/v1_1/camera_hw \
@@ -1499,8 +1499,7 @@ IMGSENSOR_CFLAGS := -I$(DM)/drivers/misc/mediatek/imgsensor/inc \
                     -I$(KS)/drivers/thermal \
                     -DNO_I2C_MTK -DNO_CLK_METER -DSENINF_USE_RPM -DDFS_CTRL_BY_OPP \
                     -DSENINF_N3D_SUPPORT -DCONFIG_MTK_IMGSENSOR=1 \
-                    -DS5KHM6SX_MIPI_RAW -DMOT_BOGOTA_GC32E1_MIPI_RAW \
-                    -DGC08A3_MIPI_RAW -DGC02M1MACRO_MIPI_RAW
+                    -DHI5021Q_MIPI_RAW
 
 obj-m += imgsensor_isp6s.o
 imgsensor_isp6s-y := \
@@ -1526,11 +1525,7 @@ imgsensor_isp6s-y := \
 	drivers/misc/mediatek/imgsensor/src/common/v1_1/camera_hw/regulator/x6837_ext_ldo.o \
 	drivers/misc/mediatek/imgsensor/src/common/v1_1/camera_hw/gpio/gpio.o \
 	drivers/misc/mediatek/imgsensor/src/common/v1_1/camera_hw/mclk/mclk.o \
-	drivers/misc/mediatek/imgsensor/src/common/v1_1/s5khm6sx_mipi_raw/s5khm6sxmipiraw_Sensor.o \
-	drivers/misc/mediatek/imgsensor/src/common/v1_1/mot_bogota_gc32e1_mipi_raw/mot_bogota_gc32e1mipi_Sensor.o \
-	drivers/misc/mediatek/imgsensor/src/common/v1_1/mot_bogota_gc32e1_mipi_raw/mot_gc32e1_eeprom.o \
-	drivers/misc/mediatek/imgsensor/src/common/v1_1/gc08a3_mipi_raw/gc08a3mipi_Sensor.o \
-	drivers/misc/mediatek/imgsensor/src/common/v1_1/gc02m1macro_mipi_raw/gc02m1macromipi_Sensor.o
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/hi5021q_mipi_raw/hi5021qmipiraw_Sensor.o
 
 ccflags-y += $(IMGSENSOR_CFLAGS)
 
