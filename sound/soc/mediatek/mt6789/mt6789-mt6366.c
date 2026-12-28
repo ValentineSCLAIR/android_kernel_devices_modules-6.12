@@ -23,6 +23,11 @@
 
 #include "../common/mtk-sp-spk-amp.h"
 
+/* FourSemi FS1599 speaker amplifier, snd-soc-fs1599 */
+extern void fsm_add_card_controls(struct snd_soc_card *card);
+extern void fsm_speaker_onn(void);
+extern void fsm_speaker_off(void);
+
 /*
  * if need additional control for the ext spk amp that is connected
  * after Lineout Buffer / HP Buffer on the codec, put the control in
@@ -92,11 +97,11 @@ static int mt6789_mt6366_spk_amp_event(struct snd_soc_dapm_widget *w,
 	switch (event) {
 	case SND_SOC_DAPM_POST_PMU:
 		/* spk amp on control */
-		mtk_spk_set_ext_pa(true);
+		fsm_speaker_onn();
 		break;
 	case SND_SOC_DAPM_PRE_PMD:
 		/* spk amp off control */
-		mtk_spk_set_ext_pa(false);
+		fsm_speaker_off();
 		break;
 	default:
 		break;
@@ -111,6 +116,8 @@ static const struct snd_soc_dapm_widget mt6789_mt6366_widgets[] = {
 
 static const struct snd_soc_dapm_route mt6789_mt6366_routes[] = {
 	{EXT_SPK_AMP_W_NAME, NULL, "LINEOUT L"},
+	/* The earpiece is the top speaker, behind the same amplifiers */
+	{EXT_SPK_AMP_W_NAME, NULL, "RCV Mux"},
 	{EXT_SPK_AMP_W_NAME, NULL, "Headphone L Ext Spk Amp"},
 	{EXT_SPK_AMP_W_NAME, NULL, "Headphone R Ext Spk Amp"},
 };
@@ -132,7 +139,6 @@ static int tran_aw87xxx_sw_put(struct snd_kcontrol *kcontrol,
 			       struct snd_ctl_elem_value *ucontrol)
 {
 	g_tran_aw87xxx_sw = ucontrol->value.integer.value[0] ? 1 : 0;
-	mtk_spk_set_ext_pa(g_tran_aw87xxx_sw != 0);
 	return 0;
 }
 
@@ -1243,6 +1249,8 @@ static int mt6789_mt6366_dev_probe(struct platform_device *pdev)
 	if (ret)
 		dev_info(&pdev->dev, "%s snd_soc_register_card fail %d\n",
 			__func__, ret);
+	else
+		fsm_add_card_controls(card);
 	return ret;
 }
 

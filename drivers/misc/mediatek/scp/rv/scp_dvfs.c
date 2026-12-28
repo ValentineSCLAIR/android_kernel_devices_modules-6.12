@@ -306,6 +306,13 @@ static int scp_get_vcore_table(unsigned int gear)
 	return -1;
 }
 
+/* Off until tested: releasing them restarted phones whose voltage request to
+ * the SPM had failed.
+ */
+static bool release_resources;
+module_param(release_resources, bool, 0644);
+MODULE_PARM_DESC(release_resources, "release SCP clocks and power when idle");
+
 int scp_resource_req(unsigned int req_type)
 {
 	struct arm_smccc_res res;
@@ -313,13 +320,10 @@ int scp_resource_req(unsigned int req_type)
 	if (req_type >= SCP_REQ_MAX)
 		return 0;
 
-	/* Avoid HW reset when releasing SCP resources after failed SCP2SPM SMC */
-	if (req_type == 0) {
-		pr_notice("%s(0x%x) skipped\n", __func__, req_type);
+	if (req_type == 0 && !release_resources)
 		return 0;
-	}
 
-	pr_notice("%s(0x%x)\n", __func__, req_type);
+	pr_debug("%s(0x%x)\n", __func__, req_type);
 
 	arm_smccc_smc(MTK_SIP_SCP_DVFS_CONTROL, RESOURCE_REQ,
 		req_type, 0, 0, 0, 0, 0, &res);
@@ -338,8 +342,8 @@ static int scp_set_scp2spm_vol(unsigned int spm_opp)
 		spm_opp, 0, 0, 0, 0, 0, &res);
 
 	if (res.a0)
-		pr_notice("[%s] smc call failed with error: %lu\n",
-		__func__, res.a0);
+		pr_notice_once("[%s] smc call failed with error: %ld, using the register\n",
+			__func__, (long)res.a0);
 	return res.a0;
 }
 
@@ -602,11 +606,11 @@ static void scp_vcore_request(unsigned int clk_opp)
 	}
 
 	/* SCP vcore request to SPM */
-	if (g_dvfs_dev.secure_access_scp)
-		scp_set_scp2spm_vol(g_dvfs_dev.opp[idx].spm_opp);
-	else {
+	if (!g_dvfs_dev.secure_access_scp ||
+	    scp_set_scp2spm_vol(g_dvfs_dev.opp[idx].spm_opp)) {
 		/* LEGACY - For projects that do not support SMC SCP2SPM_VOL_SET
 		 * New projects should use the scp_set_scp2spm_vol() instead.
+		 * The MT6789 firmware rejects that call.
 		 */
 		writel(g_dvfs_dev.opp[idx].spm_opp, SCP_SCP2SPM_VOL_LV);
 	}

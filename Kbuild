@@ -837,8 +837,18 @@ mt6358-accdet-y := sound/soc/codecs/mt6358-accdet.o
 obj-m += snd-soc-mt6366.o
 snd-soc-mt6366-y := sound/soc/codecs/mt6358.o
 
+# Speaker amplifier
+obj-m += snd-soc-fs1599.o
+snd-soc-fs1599-y := \
+    sound/soc/codecs/fs1599/fsm_core.o \
+    sound/soc/codecs/fs1599/fs1599.o \
+    sound/soc/codecs/fs1599/fsm_algo_bsg.o \
+    sound/soc/codecs/fs1599/fsm_i2c.o
+CFLAGS_sound/soc/codecs/fs1599/fs1599.o := -DCONFIG_SND_SOC_FS1599=1
+
 obj-m += mt6789-mt6366.o
 mt6789-mt6366-y := sound/soc/mediatek/mt6789/mt6789-mt6366.o
+CFLAGS_sound/soc/mediatek/mt6789/mt6789-mt6366.o := -DCONFIG_SND_SOC_MT6358_ACCDET=1
 
 # 14. Batch 6: Flashlight / Sensors / Modem / TrustedMem / SecHeap / BTIF
 ccflags-y += -I$(DM)/drivers/misc/mediatek/flashlight \
