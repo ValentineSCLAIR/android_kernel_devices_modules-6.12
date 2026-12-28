@@ -266,6 +266,7 @@ extern struct tran_gesture_map gesture_maps[17];
 int register_ts_controller(struct tran_ts_controller *controller);
 int unregister_ts_controller(struct tran_ts_controller *controller);
 unsigned int tran_call_tp_cmd_handle(unsigned int cmd, void *data);
+void tran_gesture_set_points(const u16 *x, const u16 *y, int num);
 
 /* Internal cross-file functions */
 int state_change_machine(int trigger, int cur_state);

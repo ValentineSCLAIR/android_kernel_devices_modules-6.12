@@ -173,6 +173,9 @@ int fts_gesture_readdata(struct fts_ts_data *ts_data, u8 *data)
 
 	if (get_tpd_ops(&fts_noflash_controller, &ops) && ops->gesture_id_translate) {
 		FTS_INFO("gesture id:0x%x", gesture->gesture_id);
+		tran_gesture_set_points(gesture->coordinate_x, gesture->coordinate_y,
+					min_t(int, gesture->point_num,
+					      FTS_GESTURE_POINTS_MAX));
 		ret = ops->gesture_id_translate(gesture->gesture_id);
 		if (ret < 0)
 			FTS_ERROR("gesture_id_translate fail");
@@ -260,6 +263,8 @@ int fts_gesture_init(struct fts_ts_data *ts_data)
 
 	FTS_FUNC_ENTER();
 	input_set_capability(input_dev, EV_KEY, KEY_F13);
+	/* screen-off gestures of the realme UI system */
+	input_set_capability(input_dev, EV_KEY, KEY_F4);
 	input_set_capability(input_dev, EV_KEY, KEY_POWER);
 	input_set_capability(input_dev, EV_KEY, KEY_GESTURE_U);
 	input_set_capability(input_dev, EV_KEY, KEY_GESTURE_UP);
