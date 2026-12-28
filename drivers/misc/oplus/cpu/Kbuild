@@ -12,13 +12,14 @@ ccflags-y += -I$(srctree) -I$(srctree)/kernel -I$(src) -I$(src)/include \
              -DCONFIG_OPLUS_FEATURE_CPU_JANKINFO_MODULE=1 \
              -DCONFIG_OPLUS_FEATURE_FRAME_BOOST_MODULE=1 \
              -DCONFIG_OPLUS_SCHED_GROUP_OPT=1 \
+             -DCONFIG_OPLUS_CPU_AUDIO_PERF=1 \
              -DCONFIG_OPLUS_FEATURE_SCHED_DDL=1 \
              -DCONFIG_OPLUS_FEATURE_BAN_APP_SET_AFFINITY=1
 
 obj-m += oplus_bsp_sched_assist.o
 oplus_bsp_sched_assist-y := $(addprefix sched/sched_assist/, \
 	sched_assist.o sa_common.o sa_sysfs.o sa_exec.o sa_fair.o sa_jankinfo.o \
-	sa_oemdata.o sa_priority.o sa_hmbird.o sa_group.o sa_ddl.o)
+	sa_oemdata.o sa_priority.o sa_hmbird.o sa_group.o sa_ddl.o sa_audio.o)
 
 obj-m += oplus_bsp_schedinfo.o
 oplus_bsp_schedinfo-y := $(addprefix sched/sched_info/, \
