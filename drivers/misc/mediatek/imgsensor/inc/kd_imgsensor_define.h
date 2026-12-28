@@ -777,8 +777,14 @@ struct ACDK_SENSOR_INFO_STRUCT {
 	MUINT16 SensorOrientation;
 	MUINT32 SensorModuleID;
 
+#ifdef IMGSENSOR_MOT_CALIBRATION
+	/*
+	 * Only for Motorola's camera HAL. This is copied to user space as a
+	 * whole, so other HALs would get their memory overwritten.
+	 */
 	mot_calibration_status_t calibration_status;
 	mot_calibration_mnf_t mnf_calibration;
+#endif
 };
 
 #define ACDK_SENSOR_INFO2_STRUCT struct ACDK_SENSOR_INFO_STRUCT
