@@ -138,6 +138,8 @@
 /* TECNO POVA 5 (LH7n) */
 #define HI5021Q_SENSOR_ID                         0x5021
 #define SENSOR_DRVNAME_HI5021Q_MIPI_RAW           "hi5021q_mipi_raw"
+#define GC8034EXT2_SENSOR_ID                      0x20008044
+#define SENSOR_DRVNAME_GC8034EXT2_MIPI_RAW        "gc8034ext2_mipi_raw"
 
   /* Bogota */
 #define MOT_BOGOTA_IMX882_SENSOR_ID                       0x8202

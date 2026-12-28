@@ -1499,7 +1499,8 @@ IMGSENSOR_CFLAGS := -I$(DM)/drivers/misc/mediatek/imgsensor/inc \
                     -I$(KS)/drivers/thermal \
                     -DNO_I2C_MTK -DNO_CLK_METER -DSENINF_USE_RPM -DDFS_CTRL_BY_OPP \
                     -DSENINF_N3D_SUPPORT -DCONFIG_MTK_IMGSENSOR=1 \
-                    -DHI5021Q_MIPI_RAW
+                    -DHI5021Q_MIPI_RAW -DGC8034_MIPI_RAW \
+                    -DGC8034EXT2_MIPI_RAW
 
 obj-m += imgsensor_isp6s.o
 imgsensor_isp6s-y := \
@@ -1525,7 +1526,8 @@ imgsensor_isp6s-y := \
 	drivers/misc/mediatek/imgsensor/src/common/v1_1/camera_hw/regulator/x6837_ext_ldo.o \
 	drivers/misc/mediatek/imgsensor/src/common/v1_1/camera_hw/gpio/gpio.o \
 	drivers/misc/mediatek/imgsensor/src/common/v1_1/camera_hw/mclk/mclk.o \
-	drivers/misc/mediatek/imgsensor/src/common/v1_1/hi5021q_mipi_raw/hi5021qmipiraw_Sensor.o
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/hi5021q_mipi_raw/hi5021qmipiraw_Sensor.o \
+	drivers/misc/mediatek/imgsensor/src/common/v1_1/gc8034_mipi_raw/gc8034mipi_Sensor.o
 
 ccflags-y += $(IMGSENSOR_CFLAGS)
 
