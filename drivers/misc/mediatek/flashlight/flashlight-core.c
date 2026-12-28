@@ -1418,6 +1418,146 @@ unlock:
 }
 static DEVICE_ATTR_RW(flashlight_torch);
 
+/*
+ * TECNO torch controls: /sys/class/torch/torch/torch_level (rear) and
+ * /sys/class/sub_torch/sub_torch/sub_torch_level (front). 0 turns the LED off,
+ * any other value turns it on. The camera HAL reads torch_level each time it
+ * closes a camera and aborts if the file is missing.
+ */
+#define TRAN_TORCH_DUTY 3
+
+struct tran_torch {
+	const char *name;
+	const struct device_attribute *attr;
+	struct class *class;
+	struct device *dev;
+	int level;
+	bool powered;
+};
+
+static struct tran_torch tran_torches[2]; /* defined below */
+
+static ssize_t tran_torch_store(int type, const char *buf, size_t size)
+{
+	struct tran_torch *torch = &tran_torches[type];
+	struct flashlight_dev_arg arg;
+	struct flashlight_dev *fdev;
+	int level, ret;
+
+	ret = kstrtoint(buf, 10, &level);
+	if (ret)
+		return ret;
+	if (level < 0)
+		return -EINVAL;
+
+	mutex_lock(&fl_mutex);
+	fdev = flashlight_find_dev_by_full_index(type, 0, 0);
+	if (!fdev || !fdev->ops) {
+		mutex_unlock(&fl_mutex);
+		return -ENODEV;
+	}
+
+	if (level) {
+		if (!torch->powered) {
+			ret = fdev->ops->flashlight_set_driver(1);
+			if (ret)
+				goto unlock;
+			torch->powered = true;
+		}
+		/* No software timeout: it stays on until 0 is written */
+		arg.channel = fdev->dev_id.channel;
+		arg.arg = 0;
+		fdev->ops->flashlight_ioctl(FLASH_IOC_SET_TIME_OUT_TIME_MS,
+				(unsigned long)&arg);
+		ret = fl_set_level(fdev, TRAN_TORCH_DUTY);
+		if (!ret)
+			ret = fl_enable(fdev, 1);
+	}
+	if ((!level || ret) && torch->powered) {
+		fl_enable(fdev, 0);
+		fdev->ops->flashlight_set_driver(0);
+		torch->powered = false;
+	}
+	torch->level = ret ? 0 : level;
+unlock:
+	mutex_unlock(&fl_mutex);
+
+	return ret ? ret : size;
+}
+
+static ssize_t torch_level_show(struct device *dev,
+		struct device_attribute *attr, char *buf)
+{
+	return sysfs_emit(buf, "%d\n", tran_torches[0].level);
+}
+
+static ssize_t torch_level_store(struct device *dev,
+		struct device_attribute *attr, const char *buf, size_t size)
+{
+	return tran_torch_store(0, buf, size);
+}
+static DEVICE_ATTR_RW(torch_level);
+
+static ssize_t sub_torch_level_show(struct device *dev,
+		struct device_attribute *attr, char *buf)
+{
+	return sysfs_emit(buf, "%d\n", tran_torches[1].level);
+}
+
+static ssize_t sub_torch_level_store(struct device *dev,
+		struct device_attribute *attr, const char *buf, size_t size)
+{
+	return tran_torch_store(1, buf, size);
+}
+static DEVICE_ATTR_RW(sub_torch_level);
+
+static struct tran_torch tran_torches[2] = {
+	{ .name = "torch", .attr = &dev_attr_torch_level },
+	{ .name = "sub_torch", .attr = &dev_attr_sub_torch_level },
+};
+
+static void tran_torch_remove(void)
+{
+	int i;
+
+	for (i = 0; i < ARRAY_SIZE(tran_torches); i++) {
+		struct tran_torch *torch = &tran_torches[i];
+
+		if (torch->dev)
+			device_unregister(torch->dev);
+		if (torch->class)
+			class_destroy(torch->class);
+		torch->dev = NULL;
+		torch->class = NULL;
+	}
+}
+
+static void tran_torch_create(void)
+{
+	int i;
+
+	for (i = 0; i < ARRAY_SIZE(tran_torches); i++) {
+		struct tran_torch *torch = &tran_torches[i];
+		struct class *class = class_create(torch->name);
+		struct device *dev;
+
+		if (IS_ERR(class))
+			goto err;
+		torch->class = class;
+		dev = device_create(class, NULL, MKDEV(0, 0), NULL, "%s",
+				torch->name);
+		if (IS_ERR(dev))
+			goto err;
+		torch->dev = dev;
+		if (device_create_file(dev, torch->attr))
+			goto err;
+	}
+	return;
+err:
+	pr_err("Failed to create the torch controls\n");
+	tran_torch_remove();
+}
+
 
 /* flashlight capability sysfs */
 static ssize_t flashlight_capability_show(
@@ -1938,6 +2078,8 @@ static int flashlight_probe(struct platform_device *pdev)
 	/* init flashlight */
 	fl_init();
 
+	tran_torch_create();
+
 	pr_debug("Probe done\n");
 
 	return 0;
@@ -1980,6 +2122,7 @@ static void flashlight_remove(struct platform_device *pdev)
 	f_cdev = (struct flashlight_cooling_device *)platform_get_drvdata(pdev);
 	thermal_cooling_device_unregister(f_cdev->cdev);
 #endif
+	tran_torch_remove();
 	/* remove device file */
 	device_remove_file(flashlight_device, &dev_attr_flashlight_torch);
 	device_remove_file(flashlight_device, &dev_attr_flashlight_sw_disable);
