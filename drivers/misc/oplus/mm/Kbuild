@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-2.0
+# OPlus zram with hybridswap, from OnePlusOSS
+# android_kernel_modules_and_devicetree_oneplus_sm8850 (sm8850_b_16.0.0_oneplus_15).
+# It takes the place of the kernel's zram module.
+DM ?= $(src)/../../../..
+ccflags-y += -I$(srctree) -I$(srctree)/mm -I$(src)/include -I$(src)/hybridswap_zram \
+             -I$(DM)/include -I$(DM)/drivers/gpu/drm/mediatek/mediatek_v2 \
+             -DCONFIG_HYBRIDSWAP_OPLUS_ZRAM=1 -DCONFIG_HYBRIDSWAP=1 -DCONFIG_HYBRIDSWAP_SWAPD=1 -DCONFIG_HYBRIDSWAP_CORE=1 \
+             -DCONFIG_OPLUS_MTK_DRM_GKI_NOTIFY=1
+
+obj-m += oplus_bsp_hybridswap_zram.o
+oplus_bsp_hybridswap_zram-y := $(addprefix hybridswap_zram/, \
+	zcomp.o zram_drv.o hybridswap/hybridmain.o hybridswap/hybridswapd.o \
+	hybridswap/display.o hybridswap/hybridswap.o)
