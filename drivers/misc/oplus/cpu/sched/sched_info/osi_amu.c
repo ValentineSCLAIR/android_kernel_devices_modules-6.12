@@ -30,7 +30,8 @@ DEFINE_PER_CPU(u64, prev_cycle);
 
 
 
-static struct cpumask *osi_amu_cpus;
+static struct cpumask osi_no_amu_cpus;
+static struct cpumask *osi_amu_cpus = &osi_no_amu_cpus;
 bool is_support_amu;
 
 
@@ -438,7 +439,10 @@ int osi_amu_init(struct proc_dir_entry *pde)
 	int cpu, cur_cpu;
 	osi_amu_proc_init(pde);
 
-	osi_amu_cpus =  (struct cpumask *)(*_kallsyms_lookup_name)("amu_cpus");
+	if (_kallsyms_lookup_name)
+		osi_amu_cpus = (struct cpumask *)(*_kallsyms_lookup_name)("amu_cpus");
+	if (!osi_amu_cpus)
+		osi_amu_cpus = &osi_no_amu_cpus;
 	if (!cpumask_empty(osi_amu_cpus))
 		is_support_amu = true;
 	if (is_support_amu) {

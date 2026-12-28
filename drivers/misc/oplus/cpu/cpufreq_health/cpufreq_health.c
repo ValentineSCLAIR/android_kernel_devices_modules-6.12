@@ -11,23 +11,13 @@
 #include <linux/slab.h>
 #include <linux/jiffies.h>
 #include <linux/cpufreq_health.h>
+#include <linux/workqueue.h>
 #include <linux/cpumask.h>
 #include <linux/pm_opp.h>
 #include <linux/platform_device.h>
 #include <linux/io.h>
 #include <linux/version.h>
 
-#ifdef CONFIG_ARCH_MEDIATEK
-#if IS_ENABLED(CONFIG_MTK_GEARLESS_SUPPORT)
-#include "../drivers/misc/mediatek/sched/mtk_energy_model/v2/energy_model.h"
-#else
-#include "eem-dbg-lite.h"
-#endif
-#include <linux/of_address.h>
-#include <linux/of_device.h>
-#include <linux/of_platform.h>
-static struct eemsn_log *eemsn_log; /* eem data from csram */
-#endif
 
 #ifdef pr_fmt
 #undef pr_fmt
@@ -476,9 +466,9 @@ int cpufreq_health_register(struct cpufreq_policy *policy)
 	struct oplus_cpufreq_health *och;
 	struct cpufreq_frequency_table *pos;
 	unsigned long mV, flags;
-#if IS_ENABLED(CONFIG_SCHED_WALT)
 	unsigned long freq;
 	struct dev_pm_opp *opp;
+#if IS_ENABLED(CONFIG_SCHED_WALT)
 	int index;
 #endif
 
@@ -549,17 +539,6 @@ int cpufreq_health_register(struct cpufreq_policy *policy)
 	och->is_init = 1;
 
 	/* voltage table init */
-#ifdef CONFIG_ARCH_MEDIATEK
-	for (idx = 0; idx < och->len; idx++) {
-		if (eemsn_log->det_log[cluster_id].freq_tbl[idx] == 0)
-			break;
-		mV = eemsn_log->det_log[cluster_id].volt_tbl_init2[idx] * VOLT_STEP;
-
-		spin_lock_irqsave(&och->lock, flags);
-		och->table[idx].voltage = mV;
-		spin_unlock_irqrestore(&och->lock, flags);
-	}
-#else
 	cpufreq_for_each_valid_entry(pos, policy->freq_table) {
 		idx = freq_table_get_closest_index(och, pos->frequency);
 		freq = pos->frequency * 1000;
@@ -579,54 +558,62 @@ int cpufreq_health_register(struct cpufreq_policy *policy)
 
 	}
 out:
-#endif /* CONFIG_ARCH_MEDIATEK  */
 	kobject_init(&och->kobj, &ktype_oplus_cpufreq_health);
 	return kobject_add(&och->kobj, &cpu_dev->kobj, "cpufreq_health");
 }
 EXPORT_SYMBOL_GPL(cpufreq_health_register);
 
-#ifdef CONFIG_ARCH_MEDIATEK
-static int mtk_emm_init(struct platform_device *pdev)
+static int och_policy_notify(struct notifier_block *nb, unsigned long event, void *data)
 {
-	int err = 0;
-	struct resource *eem_res;
+	struct cpufreq_policy *policy = data;
 
-	eem_res = platform_get_resource(pdev, IORESOURCE_MEM, 2);
-	if (eem_res)
-		eemsn_log = ioremap(eem_res->start, resource_size(eem_res));
-	else {
-		pr_info("%s can't get resource, ret:%d\n", __func__, err);
-		return 0;
-	}
+	if (event == CPUFREQ_CREATE_POLICY)
+		cpufreq_health_register(policy);
 
-	return 0;
+	return NOTIFY_OK;
 }
-#endif /* CONFIG_ARCH_MEDIATEK  */
 
-int __init oplus_cpufreq_health_init(void)
+static struct notifier_block och_policy_nb = {
+	.notifier_call = och_policy_notify,
+};
+
+/* The limits change without a policy event, so look at them once a second. */
+static void och_update(struct work_struct *work);
+static DECLARE_DEFERRABLE_WORK(och_work, och_update);
+
+static void och_update(struct work_struct *work)
 {
-#ifdef CONFIG_ARCH_MEDIATEK
-	struct platform_device *pdev;
-	struct device_node *dvfs_node;
-	int ret;
+	struct cpufreq_policy *policy;
+	int cpu;
 
-	dvfs_node = of_find_node_by_name(NULL, "cpuhvfs");
-	if (dvfs_node == NULL) {
-		pr_info("failed to find node @ %s\n", __func__);
-		return -ENODEV;
+	for_each_online_cpu(cpu) {
+		policy = cpufreq_cpu_get(cpu);
+		if (!policy)
+			continue;
+		if (cpu == cpumask_first(policy->related_cpus))
+			cpufreq_health_get_state(policy);
+		cpufreq_cpu_put(policy);
 	}
+	schedule_delayed_work(&och_work, HZ);
+}
 
-	pdev = of_find_device_by_node(dvfs_node);
-	if (pdev == NULL) {
-		pr_info("failed to find pdev @ %s\n", __func__);
-		return -EINVAL;
-	}
+static int __init oplus_cpufreq_health_init(void)
+{
+	struct cpufreq_policy *policy;
+	int cpu, ret;
 
-	ret = mtk_emm_init(pdev);
+	ret = cpufreq_register_notifier(&och_policy_nb, CPUFREQ_POLICY_NOTIFIER);
 	if (ret)
-		pr_info("eem dbg init failed: %d\n", ret);
-#endif
-	pr_info("cpufreq health driver begin to init!\n");
+		return ret;
+
+	for_each_online_cpu(cpu) {
+		policy = cpufreq_cpu_get(cpu);
+		if (!policy)
+			continue;
+		cpufreq_health_register(policy);
+		cpufreq_cpu_put(policy);
+	}
+	schedule_delayed_work(&och_work, HZ);
 	return 0;
 }
 

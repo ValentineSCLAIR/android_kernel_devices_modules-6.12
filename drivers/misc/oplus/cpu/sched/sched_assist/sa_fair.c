@@ -14,7 +14,7 @@
 #include <include/linux/sched.h>
 #include <linux/cpuidle.h>
 #if IS_ENABLED(CONFIG_OPLUS_FEATURE_FRAME_BOOST)
-#include <../../vendor/oplus/kernel/cpu/sched/frame_boost/frame_group.h>
+#include "../frame_boost/frame_group.h"
 #endif
 #if IS_ENABLED(CONFIG_OPLUS_FEATURE_VT_CAP)
 #include "../eas_opt/oplus_cap.h"
@@ -1013,8 +1013,11 @@ void android_rvh_post_init_entity_util_avg_handler(void *unused, struct sched_en
 #endif
 
 void android_rvh_replace_next_task_fair_handler(void *unused,
-		struct rq *rq, struct task_struct **p, bool *repick, struct task_struct *prev)
+		struct rq *rq, struct task_struct **p, struct task_struct *prev)
 {
+	/* This kernel uses the replaced task without asking for a new pick. */
+	bool picked = false, *repick = &picked;
+
 	if (is_hmbird_enabled()) {
 		return;
 	}

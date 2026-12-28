@@ -110,8 +110,9 @@ static int __init oplus_frame_boost_init(void)
 	kp.post_handler = rb_simple_write_handler_post;
 	ret = register_kprobe(&kp);
 	if (ret < 0) {
+		/* Debug only. The vendor hooks above cannot be removed, so stay loaded. */
 		pr_err("register_kprobe failed, returned %d\n", ret);
-		goto out;
+		ret = 0;
 	}
 	fbg_dbg_init();
 

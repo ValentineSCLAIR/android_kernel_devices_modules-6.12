@@ -120,7 +120,8 @@ static int register_scheduler_vendor_hooks(void)
 	REGISTER_TRACE_RVH(android_rvh_schedule, android_rvh_schedule_handler);
 #endif
 	REGISTER_TRACE_RVH(android_vh_scheduler_tick, android_vh_scheduler_tick_handler);
-#ifdef CONFIG_OPLUS_SYSTEM_KERNEL_QCOM
+	/* MediaTek's scheduler module, which calls these on other phones, is not used here. */
+#if defined(CONFIG_OPLUS_SYSTEM_KERNEL_QCOM) || defined(CONFIG_OPLUS_NO_PLATFORM_SCHED)
 	REGISTER_TRACE_RVH(android_rvh_after_enqueue_task, android_rvh_after_enqueue_task_handler);
 	REGISTER_TRACE_RVH(android_rvh_dequeue_task, android_rvh_dequeue_task_handler);
 #endif
@@ -209,19 +210,27 @@ static int __init oplus_sched_assist_init(void)
 	sched_assist_init_oplus_rq();
 	update_ux_sched_cputopo();
 
+	/*
+	 * Vendor hooks cannot be removed again, so from here on a failure must
+	 * not unload the module. It stays loaded with the feature switched off.
+	 */
 	ret = register_scheduler_vendor_hooks();
-	if (ret != 0)
-		return ret;
+	if (ret != 0) {
+		pr_err("sched_assist: hooks failed (%d), staying off\n", ret);
+		return 0;
+	}
 
 	ret = oplus_sched_assist_proc_init();
-	if (ret != 0)
-		return ret;
+	if (ret != 0) {
+		pr_err("sched_assist: proc files failed (%d), staying off\n", ret);
+		return 0;
+	}
 	detect_symbol();
 	if (_profile_event_register)
 		/* register a notifier to monitor task exit */
 		(*_profile_event_register)(PROFILE_TASK_EXIT, &process_exit_notifier_block);
 
-#ifdef CONFIG_OPLUS_SYSTEM_KERNEL_QCOM
+#if defined(CONFIG_OPLUS_SYSTEM_KERNEL_QCOM) || defined(CONFIG_OPLUS_NO_PLATFORM_SCHED)
 	enable_sched_assist(OPLUS_UX_HOOK_MASK);
 #endif
 

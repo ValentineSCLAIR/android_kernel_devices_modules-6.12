@@ -5,6 +5,9 @@ ccflags-y += -I$(srctree) -I$(srctree)/kernel -I$(src) -I$(src)/include \
              -I$(src)/sched -I$(src)/sched/sched_assist -I$(src)/sched/frame_boost \
              -I$(src)/game_opt \
              -DCONFIG_OPLUS_SYSTEM_KERNEL_MTK=1 \
+             -DCONFIG_ARCH_MEDIATEK=1 \
+             -DCONFIG_OPLUS_NO_PLATFORM_SCHED=1 \
+             -DCONFIG_OPLUS_FEATURE_OCH_MODULE=1 \
              -DCONFIG_OPLUS_FEATURE_SCHED_ASSIST_MODULE=1 \
              -DCONFIG_OPLUS_FEATURE_CPU_JANKINFO_MODULE=1 \
              -DCONFIG_OPLUS_FEATURE_FRAME_BOOST_MODULE=1 \
