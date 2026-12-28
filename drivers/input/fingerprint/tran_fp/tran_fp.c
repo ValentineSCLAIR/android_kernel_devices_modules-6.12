@@ -307,6 +307,8 @@ static void tran_fp_enable_irq(struct tran_fp_data *fp)
 		return;
 
 	spin_lock_irqsave(&fp->irq_lock, flags);
+	/* Forget an old signal: the HAL polls right after this */
+	fp->rcv_irq = 0;
 	if (!fp->irq_enabled) {
 		enable_irq(fp->irq);
 		fp->irq_enabled = true;
@@ -326,6 +328,7 @@ static void tran_fp_disable_irq(struct tran_fp_data *fp)
 		disable_irq_nosync(fp->irq);
 		fp->irq_enabled = false;
 	}
+	fp->rcv_irq = 0;
 	spin_unlock_irqrestore(&fp->irq_lock, flags);
 }
 
@@ -445,11 +448,17 @@ static int tran_fp_request_irq(struct tran_fp_data *fp, bool is_chipone)
 	if (!IS_ERR_OR_NULL(fp->pins_irq))
 		pinctrl_select_state(fp->pinctrl, fp->pins_irq);
 
-	ret = request_threaded_irq(fp->irq, NULL, handler,
-				   IRQF_TRIGGER_RISING | IRQF_ONESHOT,
-				   name, fp);
+	/* The Chipone handler only sets a flag. In a thread it could set it after
+	 * the HAL has already cleared the signal.
+	 */
+	if (is_chipone)
+		ret = request_irq(fp->irq, handler, IRQF_TRIGGER_RISING, name, fp);
+	else
+		ret = request_threaded_irq(fp->irq, NULL, handler,
+					   IRQF_TRIGGER_RISING | IRQF_ONESHOT,
+					   name, fp);
 	if (ret) {
-		pr_err("request_threaded_irq(%d, %s) failed: %d\n",
+		pr_err("requesting irq %d for %s failed: %d\n",
 		       fp->irq, name, ret);
 		return ret;
 	}
@@ -754,13 +763,11 @@ static __poll_t tran_fp_poll(struct file *filp, poll_table *wait)
 		return EPOLLERR;
 	}
 
-	if (fp->rcv_irq == 2) {
-		fp->rcv_irq = 0;
-		mask |= EPOLLIN | EPOLLPRI;
-	} else if (fp->rcv_irq == 1) {
-		fp->rcv_irq = 0;
+	/* Stays set until the HAL turns the interrupt on or off, as on 5.10 */
+	if (fp->rcv_irq == 2)
+		mask |= EPOLLIN | EPOLLHUP;
+	else if (fp->rcv_irq == 1)
 		mask |= EPOLLIN | EPOLLRDNORM;
-	}
 
 	return mask;
 }
