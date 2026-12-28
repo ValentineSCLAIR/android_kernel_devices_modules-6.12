@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: GPL-2.0
+# OPlus scheduler, game and health interfaces, from OnePlusOSS
+# android_kernel_modules_and_devicetree_oneplus_sm8850 (sm8850_b_16.0.0_oneplus_15)
+ccflags-y += -I$(srctree) -I$(srctree)/kernel -I$(src) -I$(src)/include \
+             -I$(src)/sched -I$(src)/sched/sched_assist -I$(src)/sched/frame_boost \
+             -I$(src)/game_opt \
+             -DCONFIG_OPLUS_SYSTEM_KERNEL_MTK=1 \
+             -DCONFIG_OPLUS_FEATURE_SCHED_ASSIST_MODULE=1 \
+             -DCONFIG_OPLUS_FEATURE_CPU_JANKINFO_MODULE=1 \
+             -DCONFIG_OPLUS_FEATURE_FRAME_BOOST_MODULE=1 \
+             -DCONFIG_OPLUS_SCHED_GROUP_OPT=1 \
+             -DCONFIG_OPLUS_FEATURE_SCHED_DDL=1 \
+             -DCONFIG_OPLUS_FEATURE_BAN_APP_SET_AFFINITY=1
+
+obj-m += oplus_bsp_sched_assist.o
+oplus_bsp_sched_assist-y := $(addprefix sched/sched_assist/, \
+	sched_assist.o sa_common.o sa_sysfs.o sa_exec.o sa_fair.o sa_jankinfo.o \
+	sa_oemdata.o sa_priority.o sa_hmbird.o sa_group.o sa_ddl.o)
+
+obj-m += oplus_bsp_schedinfo.o
+oplus_bsp_schedinfo-y := $(addprefix sched/sched_info/, \
+	oplus_sched_info.o osi_amu.o osi_base.o osi_cpuload.o osi_cpuloadmonitor.o \
+	osi_debug.o osi_enable.o osi_freq.o osi_healthinfo.o osi_hotthread.o \
+	osi_loadinfo.o osi_memory_monitor.o osi_netlink.o osi_tasktrack.o \
+	osi_topology.o osi_version.o)
+
+obj-m += oplus_bsp_frame_boost.o
+oplus_bsp_frame_boost-y := $(addprefix sched/frame_boost/, \
+	cluster_boost.o frame_boost.o frame_debug.o frame_group.o frame_info.o \
+	frame_sysctl.o frame_timer.o)
+
+obj-m += oplus_bsp_task_cpustats.o
+oplus_bsp_task_cpustats-y := sched/task_cpustats/task_cpustats.o
+
+obj-m += oplus_bsp_game_opt.o
+oplus_bsp_game_opt-y := $(addprefix game_opt/, \
+	cpu_load.o cpufreq_limits.o debug.o early_detect.o game_ctrl.o rt_info.o \
+	task_load_track.o task_util.o multi_task_util.o multi_rt_info.o yield_opt.o \
+	frame_load.o frame_sync.o task_boost/heavy_task_boost.o task_boost/boost_proc.o \
+	frame_detect/frame_detect.o oem_data/game_oem_data.o critical_task_boost.o \
+	hybrid_frame_sync.o game_sysctl.o rwsem_opt.o)
+
+obj-m += oplus_bsp_cpufreq_health.o
+oplus_bsp_cpufreq_health-y := cpufreq_health/cpufreq_health.o
