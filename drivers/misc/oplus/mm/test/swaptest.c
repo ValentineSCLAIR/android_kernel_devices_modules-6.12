@@ -3,6 +3,7 @@
  * Runs as init in QEMU: uses hybridswap the way the ROM's script does, with
  * more memory in use than there is, and checks every page that comes back.
  */
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <signal.h>
@@ -17,6 +18,7 @@
 #include <sys/stat.h>
 #include <sys/swap.h>
 #include <sys/syscall.h>
+#include <sys/sysmacros.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <unistd.h>
@@ -64,6 +66,14 @@ static int put(const char *p, const char *v)
 	return r;
 }
 
+static int put_fails(const char *p, const char *v)
+{
+	int fd = open(p, O_WRONLY), r = write(fd, v, strlen(v)) < 0;
+
+	close(fd);
+	return r;
+}
+
 static char *get(const char *p)
 {
 	static char b[8192];
@@ -83,6 +93,30 @@ static void show(const char *p)
 
 	for (l = strtok_r(s, "\n", &save); l; l = strtok_r(NULL, "\n", &save))
 		say("%s: %s", strrchr(p, '/') + 1, l);
+}
+
+/* Reading must be harmless at any time */
+static void read_all(const char *when)
+{
+	static const char *dirs[] = { Z, M, M "apps/", M "apps/a/" };
+	char p[400];
+	int n = 0;
+
+	for (unsigned int i = 0; i < sizeof(dirs) / sizeof(dirs[0]); i++) {
+		DIR *d = opendir(dirs[i]);
+		struct dirent *e;
+
+		while (d && (e = readdir(d))) {
+			if (e->d_type != DT_REG || strstr(e->d_name, "pressure_level"))
+				continue;
+			snprintf(p, sizeof(p), "%s%s", dirs[i], e->d_name);
+			get(p);
+			n++;
+		}
+		if (d)
+			closedir(d);
+	}
+	say("read %d files %s", n, when);
 }
 
 static void load(const char *want)
@@ -106,6 +140,18 @@ static void load(const char *want)
 	}
 	if (f)
 		fclose(f);
+}
+
+/* The kernel has no devtmpfs: make the device files from sysfs */
+static void node(const char *name, const char *sys)
+{
+	int maj, min;
+
+	if (sscanf(get(sys), "%d:%d", &maj, &min) != 2 ||
+	    (mknod(name, S_IFBLK | 0600, makedev(maj, min)) && errno != EEXIST)) {
+		say("BAD device %s: %s", name, strerror(errno));
+		bad++;
+	}
 }
 
 static uint64_t mix(uint64_t x)
@@ -200,6 +246,8 @@ static int run_kids(int secs, int step)
 		}
 		if (i == 2)
 			show(Z "hybridswap_meminfo");
+		if (i % 4 == 3)
+			read_all("under load");
 	}
 	for (i = 0; i < KIDS; i++) {
 		waitpid(pid[i], &st, 0);
@@ -239,7 +287,7 @@ int main(void)
 	mkdir("/proc", 0755); mkdir("/sys", 0755); mkdir("/dev", 0755); mkdir("/memcg", 0755);
 	mount("proc", "/proc", "proc", 0, NULL);
 	mount("sysfs", "/sys", "sysfs", 0, NULL);
-	mount("devtmpfs", "/dev", "devtmpfs", 0, NULL);
+	mknod("/dev/kmsg", S_IFCHR | 0600, makedev(1, 11));
 	put("/proc/sys/kernel/printk_devkmsg", "on");
 	if (mount("none", "/memcg", "cgroup", 0, "memory")) {
 		say("BAD memcg: %s", strerror(errno));
@@ -249,12 +297,17 @@ int main(void)
 		load(mods[i]);
 	sleep(1);
 
+	node("/dev/zram0", Z "dev");
+	node("/dev/vda", "/sys/block/vda/dev");
+
 	put(Z "comp_algorithm", "lz4");
 	put(Z "disksize", "1400M");
 	make_swap("/dev/zram0", 1400 * MB);
 	put("/proc/sys/vm/swappiness", "160");
 	put("/proc/sys/vm/overcommit_memory", "1");
 	mkdir(M "apps", 0755); mkdir(M "apps/a", 0755); mkdir(M "apps/b", 0755);
+
+	read_all("before the setup");
 
 	/* As in init.oplus.nandswap.sh, with limits that fit this small machine */
 	put(M "apps/memory.name", "apps");
@@ -276,6 +329,12 @@ int main(void)
 	put(M "memory.empty_round_skip_interval", "512");
 	put(M "memory.empty_round_check_threshold", "20");
 	put(Z "hybridswap_loglevel", "1");
+	/* A missing device must do no harm */
+	put(Z "hybridswap_loop_device", "/dev/missing");
+	if (!put_fails(Z "hybridswap_enable", "1")) {
+		say("BAD enabled without a device");
+		bad++;
+	}
 	put(Z "hybridswap_loop_device", "/dev/vda");
 	put(Z "hybridswap_enable", "1");
 	put(Z "hybridswap_zram_increase", "0");
@@ -297,6 +356,7 @@ int main(void)
 		bad++;
 	}
 	show("/proc/swaps");
+	read_all("after the end");
 	say("finished, bad %d", bad);
 	sync();
 	sleep(1);

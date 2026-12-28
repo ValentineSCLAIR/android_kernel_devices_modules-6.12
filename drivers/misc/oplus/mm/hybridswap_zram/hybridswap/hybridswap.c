@@ -2346,8 +2346,7 @@ int hybridswap_bind(struct zram *zram, const char *file_name)
 	backing_dev = bdev_file_open_by_path(file_name, BLK_OPEN_READ | BLK_OPEN_WRITE, zram, NULL);
 	if (IS_ERR(backing_dev)) {
 		log_err("%s blkdev_get failed!\n", file_name);
-		err = PTR_ERR(backing_dev);
-		goto out;
+		return PTR_ERR(backing_dev);
 	}
 	bdev = file_bdev(backing_dev);
 
@@ -2474,6 +2473,8 @@ static bool hybridswap_global_setting_init(struct zram *zram)
 
 void hybridswap_global_setting_deinit(void)
 {
+	timer_delete_sync(&global_settings.lpc_timer);
+	cancel_work_sync(&global_settings.lpc_work);
 	destroy_workqueue(global_settings.reclaim_wq);
 	hybridswap_free(global_settings.stat);
 	global_settings.stat = NULL;
@@ -2504,7 +2505,7 @@ static int hybridswap_core_init(struct zram *zram)
 		hybridswap_global_setting_deinit();
 	}
 
-	return 0;
+	return ret;
 }
 
 int hybridswap_set_enable_init(bool en)
