@@ -167,6 +167,14 @@ static void delay_init_timerhandler(struct timer_list *t);
 static struct timer_list micbias_timer;
 static void dis_micbias_timerhandler(struct timer_list *t);
 static bool dis_micbias_done;
+/* LH7n: many headphones never cause an accdet irq. As in the ROM's driver, they
+ * count as 3-pole if none came 200 ms after the plug, and 3-pole is reported
+ * 100 ms later unless a microphone has been found by then.
+ */
+static bool accdet_irq_seen;
+static bool headset_mic_found;
+static void headphone_report_work_callback(struct work_struct *work);
+static DECLARE_DELAYED_WORK(headphone_report_work, headphone_report_work_callback);
 static char accdet_log_buf[1280];
 static bool debug_thread_en;
 static bool dump_reg;
@@ -811,6 +819,14 @@ static void send_key_event(u32 keycode, u32 flag)
 	}
 }
 
+static void headphone_report_work_callback(struct work_struct *work)
+{
+	pr_info("accdet HEADPHONE(3-pole) report, mic found %d\n", headset_mic_found);
+	if (!headset_mic_found)
+		snd_soc_jack_report(&accdet->jack, SND_JACK_HEADPHONE,
+				SND_JACK_HEADPHONE);
+}
+
 static void send_status_event(u32 cable_type, u32 status)
 {
 	int report = 0;
@@ -818,11 +834,11 @@ static void send_status_event(u32 cable_type, u32 status)
 	switch (cable_type) {
 	case HEADSET_NO_MIC:
 		if (status)
-			report = SND_JACK_HEADPHONE;
+			mod_delayed_work(system_wq, &headphone_report_work,
+					msecs_to_jiffies(100));
 		else
-			report = 0;
-		snd_soc_jack_report(&accdet->jack, report,
-				SND_JACK_HEADPHONE);
+			snd_soc_jack_report(&accdet->jack, 0,
+					SND_JACK_HEADPHONE);
 		/* when plug 4-pole out, if both AB=3 AB=0 happen,3-pole plug
 		 * in will be incorrectly reported, then 3-pole plug-out is
 		 * reported,if no mantory 4-pole plug-out, icon would be
@@ -845,6 +861,7 @@ static void send_status_event(u32 cable_type, u32 status)
 			snd_soc_jack_report(&accdet->jack, report,
 					SND_JACK_HEADPHONE);
 		}
+		headset_mic_found = status != 0;
 		if (status)
 			report = SND_JACK_MICROPHONE;
 		else
@@ -1134,6 +1151,8 @@ static void eint_work_callback(struct work_struct *work)
 		mutex_unlock(&accdet->res_lock);
 		__pm_wakeup_event(accdet->timer_lock,
 			jiffies_to_msecs(7 * HZ));
+		WRITE_ONCE(accdet_irq_seen, false);
+		headset_mic_found = false;
 
 		accdet_init();
 
@@ -1161,7 +1180,17 @@ static void eint_work_callback(struct work_struct *work)
 				ACCDET_CMP_PWM_EN_SFT, 0x7, 0x7);
 
 		enable_accdet(0);
+
+		msleep(200);
+		mutex_lock(&accdet->res_lock);
+		if (accdet->eint_sync_flag && !READ_ONCE(accdet_irq_seen) &&
+		    accdet->cur_eint_state == EINT_PLUG_IN) {
+			accdet->cable_type = HEADSET_NO_MIC;
+			send_status_event(accdet->cable_type, 1);
+		}
+		mutex_unlock(&accdet->res_lock);
 	} else {
+		cancel_delayed_work_sync(&headphone_report_work);
 		mutex_lock(&accdet->res_lock);
 		accdet->eint_sync_flag = false;
 		accdet->thing_in_flag = false;
@@ -1525,6 +1554,7 @@ void accdet_irq_handle(void)
 
 	if ((irq_status & ACCDET_IRQ_MASK_SFT) && (eintID == 0)) {
 		clear_accdet_int();
+		WRITE_ONCE(accdet_irq_seen, true);
 		accdet_queue_work();
 		clear_accdet_int_check();
 	} else if (eintID != NO_PMIC_EINT) {
@@ -1909,14 +1939,6 @@ static void config_eint_init_by_mode(void)
 				ACCDET_EINT0_PWM_EN_SFT);
 		accdet_update_bit(ACCDET_EINT0_PWM_IDLE_ADDR,
 				ACCDET_EINT0_PWM_IDLE_SFT);
-		/* For normal mode, select VTH to 2v and 500k, use internal resitance,
-		 * 239E bit[10][11][12] = 1
-		 */
-		accdet_write(RG_AUDACCDETMICBIAS0PULLLOW_ADDR,
-			accdet_read(RG_AUDACCDETMICBIAS0PULLLOW_ADDR) | 0x1C00);
-		pr_info("%s: register 0x%x=0x%x", __func__,
-			RG_AUDACCDETMICBIAS0PULLLOW_ADDR,
-			accdet_read(RG_AUDACCDETMICBIAS0PULLLOW_ADDR));
 	} else if (HAS_CAP(accdet->data->caps, ACCDET_PMIC_EINT1)) {
 		accdet_update_bits(ACCDET_EINT0_PWM_THRESH_ADDR, 0x8, 0x6, 0x6);
 		accdet_update_bits(ACCDET_EINT0_PWM_WIDTH_ADDR, 0xc, 0x2, 0x2);
@@ -2358,6 +2380,7 @@ err_chrdevregion:
 
 static void mt6358_accdet_remove(struct platform_device *pdev)
 {
+	cancel_delayed_work_sync(&headphone_report_work);
 	destroy_workqueue(accdet->eint_workqueue);
 	destroy_workqueue(accdet->dis_micbias_workqueue);
 	destroy_workqueue(accdet->accdet_workqueue);
