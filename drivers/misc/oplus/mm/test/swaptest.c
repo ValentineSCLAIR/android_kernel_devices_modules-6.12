@@ -278,10 +278,38 @@ static void make_swap(const char *dev, unsigned long size)
 	}
 }
 
+static void end(void)
+{
+	say("finished, bad %d", bad);
+	sync();
+	sleep(1);
+	reboot(RB_POWER_OFF);
+}
+
+/* Plain zram with OPlus' two compressors */
+static void test_zstdn(void)
+{
+	static const char *algs[] = { "zstdn", "zstdn_o" };
+
+	for (int i = 0; i < 2; i++) {
+		put(Z "comp_algorithm", algs[i]);
+		put(Z "disksize", "1400M");
+		make_swap("/dev/zram0", 1400 * MB);
+		bad += run_kids(30, 0);
+		show(Z "comp_algorithm");
+		show(Z "mm_stat");
+		if (swapoff("/dev/zram0")) {
+			say("BAD swapoff: %s", strerror(errno));
+			bad++;
+		}
+		put(Z "reset", "1");
+	}
+}
+
 int main(void)
 {
 	static const char *mods[] = { "zsmalloc.ko", "mtk_disp_notify.ko", "virtio_pci_legacy_dev.ko",
-		"virtio_pci_modern_dev.ko", "virtio_pci.ko", "virtio_blk.ko", "oplus_bsp_hybridswap_zram.ko" };
+		"virtio_pci_modern_dev.ko", "virtio_pci.ko", "virtio_blk.ko", "oplus_zstdn.ko", "oplus_bsp_hybridswap_zram.ko" };
 	unsigned int i;
 
 	mkdir("/proc", 0755); mkdir("/sys", 0755); mkdir("/dev", 0755); mkdir("/memcg", 0755);
@@ -298,14 +326,19 @@ int main(void)
 	sleep(1);
 
 	node("/dev/zram0", Z "dev");
-	node("/dev/vda", "/sys/block/vda/dev");
-
-	put(Z "comp_algorithm", "lz4");
-	put(Z "disksize", "1400M");
-	make_swap("/dev/zram0", 1400 * MB);
 	put("/proc/sys/vm/swappiness", "160");
 	put("/proc/sys/vm/overcommit_memory", "1");
 	mkdir(M "apps", 0755); mkdir(M "apps/a", 0755); mkdir(M "apps/b", 0755);
+	/* The kernel hands "swaptest=zstdn" from its command line to init */
+	if (getenv("swaptest")) {
+		test_zstdn();
+		end();
+	}
+
+	node("/dev/vda", "/sys/block/vda/dev");
+	put(Z "comp_algorithm", "lz4");
+	put(Z "disksize", "1400M");
+	make_swap("/dev/zram0", 1400 * MB);
 
 	read_all("before the setup");
 
@@ -357,9 +390,6 @@ int main(void)
 	}
 	show("/proc/swaps");
 	read_all("after the end");
-	say("finished, bad %d", bad);
-	sync();
-	sleep(1);
-	reboot(RB_POWER_OFF);
+	end();
 	return 0;
 }

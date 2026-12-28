@@ -6,7 +6,10 @@ DM ?= $(src)/../../../..
 ccflags-y += -I$(srctree) -I$(srctree)/mm -I$(src)/include -I$(src)/hybridswap_zram \
              -I$(DM)/include -I$(DM)/drivers/gpu/drm/mediatek/mediatek_v2 \
              -DCONFIG_HYBRIDSWAP_OPLUS_ZRAM=1 -DCONFIG_HYBRIDSWAP=1 -DCONFIG_HYBRIDSWAP_SWAPD=1 -DCONFIG_HYBRIDSWAP_CORE=1 \
-             -DCONFIG_OPLUS_MTK_DRM_GKI_NOTIFY=1
+             -DCONFIG_OPLUS_MTK_DRM_GKI_NOTIFY=1 -DCONFIG_CRYPTO_ZSTDN_O=1
+
+obj-m += oplus_zstdn.o
+oplus_zstdn-y := zstdn.o
 
 obj-m += oplus_bsp_hybridswap_zram.o
 oplus_bsp_hybridswap_zram-y := $(addprefix hybridswap_zram/, \

@@ -3,7 +3,7 @@
 # android_kernel_modules_and_devicetree_oneplus_sm8850 (sm8850_b_16.0.0_oneplus_15)
 ccflags-y += -I$(srctree) -I$(srctree)/kernel -I$(src) -I$(src)/include \
              -I$(src)/sched -I$(src)/sched/sched_assist -I$(src)/sched/frame_boost \
-             -I$(src)/game_opt \
+             -I$(src)/game_opt -I$(src)/ipc \
              -DCONFIG_OPLUS_SYSTEM_KERNEL_MTK=1 \
              -DCONFIG_ARCH_MEDIATEK=1 \
              -DCONFIG_OPLUS_NO_PLATFORM_SCHED=1 \
@@ -51,3 +51,7 @@ oplus_bsp_cpufreq_health-y := cpufreq_health/cpufreq_health.o
 obj-m += ua_cpu_ioctl.o
 ua_cpu_ioctl-y := $(addprefix uad/ua_ioctl/, \
 	ua_ioctl_common.o frame_ioctl.o)
+
+# /proc/oplus_binder: calls made by or for UX threads go first
+obj-m += oplus_binder_strategy.o
+oplus_binder_strategy-y := $(addprefix ipc/, binder_main.o binder_sched.o binder_sysfs.o)

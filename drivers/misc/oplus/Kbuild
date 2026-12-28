@@ -3,3 +3,5 @@
 obj-m += oplus_afs_config.o
 oplus_afs_config-y := afs_config.o
 obj-m += horae_shell_temp.o
+obj-m += oplus_lh7n_info.o
+CFLAGS_oplus_lh7n_info.o := -I$(src)/../../../include

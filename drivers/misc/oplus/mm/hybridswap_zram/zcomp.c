@@ -32,6 +32,7 @@ static const char * const backends[] = {
 	"zstd",
 #endif
 #if IS_ENABLED(CONFIG_CRYPTO_ZSTDN_O)
+	"zstdn",
 	"zstdn_o",
 #endif
 };
