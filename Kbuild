@@ -1459,6 +1459,20 @@ jpeg-driver-y := drivers/misc/mediatek/jpeg/jpeg_drv.o \
 CFLAGS_drivers/misc/mediatek/jpeg/jpeg_drv.o := $(JPEG_CFLAGS)
 CFLAGS_drivers/misc/mediatek/jpeg/jpeg_dma_buf.o := $(JPEG_CFLAGS)
 
+# Hardware encoder for camera photos (V4L2, used by the ROM's libJpgEncPipe)
+MTK_JPEG_CFLAGS := -I$(DM)/drivers/media/platform/mtk-jpeg \
+                   -I$(DM)/drivers/iommu/arm/arm-smmu-v3 \
+                   -I$(DM)/drivers/misc/mediatek/mtk-interconnect
+obj-m += mtk_jpeg.o
+mtk_jpeg-y := drivers/media/platform/mtk-jpeg/mtk_jpeg_core.o \
+              drivers/media/platform/mtk-jpeg/mtk_jpeg_dec_hw.o \
+              drivers/media/platform/mtk-jpeg/mtk_jpeg_dec_parse.o \
+              drivers/media/platform/mtk-jpeg/mtk_jpeg_enc_hw.o
+CFLAGS_drivers/media/platform/mtk-jpeg/mtk_jpeg_core.o := $(MTK_JPEG_CFLAGS)
+CFLAGS_drivers/media/platform/mtk-jpeg/mtk_jpeg_dec_hw.o := $(MTK_JPEG_CFLAGS)
+CFLAGS_drivers/media/platform/mtk-jpeg/mtk_jpeg_dec_parse.o := $(MTK_JPEG_CFLAGS)
+CFLAGS_drivers/media/platform/mtk-jpeg/mtk_jpeg_enc_hw.o := $(MTK_JPEG_CFLAGS)
+
 ifeq ($(X6837_RPS_LEGACY_STUB),y)
 CFLAGS_x6837_mtk_dbg_stubs.o += -DX6837_RPS_LEGACY_STUB
 else

@@ -112,6 +112,7 @@ enum mtk_jpeg_drv_type {
  * @ioctl_ops:			the callback of jpeg v4l2_ioctl_ops
  * @out_q_default_fourcc:	output queue default fourcc
  * @cap_q_default_fourcc:	capture queue default fourcc
+ * @only_32bit:		no registers for the upper address bits
  */
 struct mtk_jpeg_variant {
 	struct clk_bulk_data *clks;
@@ -126,6 +127,7 @@ struct mtk_jpeg_variant {
 	const struct v4l2_ioctl_ops *ioctl_ops;
 	u32 out_q_default_fourcc;
 	u32 cap_q_default_fourcc;
+	bool only_32bit;
 };
 
 /**

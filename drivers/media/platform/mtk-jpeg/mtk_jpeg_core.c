@@ -37,6 +37,13 @@
 
 #include <linux/dma-buf.h>
 
+#if !IS_ENABLED(CONFIG_MTK_TINYSYS_VCP_SUPPORT)
+/* Without a VCP the clock follows the vcore regulator. */
+#define MMDVFS_VER_V5	5
+static inline int mmdvfs_get_version(void) { return 0; }
+static inline int mtk_mmdvfs_enable_vcp(const bool enable, const u8 idx) { return 0; }
+#endif
+
 static struct mtk_jpeg_fmt mtk_jpeg_enc_formats[] = {
 	{
 		.fourcc		= V4L2_PIX_FMT_JPEG,
@@ -712,6 +719,10 @@ static void mtk_jpeg_prepare_dvfs(struct mtk_jpeg_dev *jpeg)
 
 	jpeg->jpegenc_reg = devm_regulator_get_optional(jpeg->dev,
 						"mmdvfs-dvfsrc-vcore");
+	/* Device trees made for 5.10 use the shorter name. */
+	if (PTR_ERR_OR_ZERO(jpeg->jpegenc_reg) == -ENODEV)
+		jpeg->jpegenc_reg = devm_regulator_get_optional(jpeg->dev,
+							"dvfsrc-vcore");
 	if (IS_ERR_OR_NULL(jpeg->jpegenc_reg)) {
 		pr_info("Failed to get regulator\n");
 		jpeg->jpegenc_reg = NULL;
@@ -2172,6 +2183,8 @@ static int mtk_jpeg_probe(struct platform_device *pdev)
 		dev_info(&pdev->dev, "default for support-34bits");
 		jpeg->support_34bits = MTK_JPEG_SUPPORT_34BITS;
 	}
+	if (jpeg->variant->only_32bit)
+		jpeg->support_34bits = MTK_JPEG_NON_SUPPORT_34BITS;
 	dev_info(&pdev->dev, "use 34bits %d", jpeg->support_34bits);
 
 
@@ -2419,6 +2432,22 @@ static const struct mtk_jpeg_variant mtk_jpeg_drvdata = {
 	.cap_q_default_fourcc = V4L2_PIX_FMT_JPEG,
 };
 
+static const struct mtk_jpeg_variant mtk_jpeg_drvdata_32bit = {
+	.clks = mtk_jpeg_clocks,
+	.num_clks = ARRAY_SIZE(mtk_jpeg_clocks),
+	.formats = mtk_jpeg_enc_formats,
+	.num_formats = MTK_JPEG_ENC_NUM_FORMATS,
+	.qops = &mtk_jpeg_enc_qops,
+	.irq_handler = mtk_jpeg_enc_irq,
+	.hw_reset = mtk_jpeg_enc_reset,
+	.m2m_ops = &mtk_jpeg_enc_m2m_ops,
+	.dev_name = "mtk-jpeg-enc",
+	.ioctl_ops = &mtk_jpeg_enc_ioctl_ops,
+	.out_q_default_fourcc = V4L2_PIX_FMT_YUYV,
+	.cap_q_default_fourcc = V4L2_PIX_FMT_JPEG,
+	.only_32bit = true,
+};
+
 static const struct mtk_jpeg_variant mtk_jpeg_drvdata_c1 = {
 	.clks = mtk_jpeg_clocks_c1,
 	.num_clks = ARRAY_SIZE(mtk_jpeg_clocks_c1),
@@ -2512,6 +2541,10 @@ static const struct of_device_id mtk_jpeg_match[] = {
 	{
 		.compatible = "mediatek,mtk-jpgenc_c0_c1",
 		.data = &mtk_jpeg_drvdata_c0_c1,
+	},
+	{
+		.compatible = "mediatek,mtk-jpgenc-32bit",
+		.data = &mtk_jpeg_drvdata_32bit,
 	},
 	{},
 };
