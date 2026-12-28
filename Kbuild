@@ -1564,6 +1564,66 @@ mainaf-y := \
 
 ccflags-y += $(MAINAF_CFLAGS)
 
+# Camera: image processors, memory and calibration data (LH7n)
+CAMERA_CFLAGS := -I$(DM)/drivers/misc/mediatek/cameraisp/src/common \
+                 -I$(DM)/drivers/misc/mediatek/cameraisp/src/isp_6s \
+                 -I$(DM)/drivers/misc/mediatek/cam_timesync \
+                 -I$(DM)/drivers/misc/mediatek/mtk-interconnect \
+                 -I$(DM)/drivers/misc/mediatek/smi \
+                 -I$(DM)/drivers/misc/mediatek/include \
+                 -I$(DM)/drivers/misc/mediatek/cmdq/mailbox \
+                 -I$(DM)/drivers/misc/mediatek/mmp \
+                 -I$(DM)/drivers/dma-buf/heaps \
+                 -I$(DM)/drivers/iommu
+
+obj-m += archcounter_timesync.o
+archcounter_timesync-y := drivers/misc/mediatek/cam_timesync/archcounter_timesync.o
+
+obj-m += cam_qos.o
+cam_qos-y := drivers/misc/mediatek/cameraisp/src/isp_6s/cam_qos.o
+CFLAGS_drivers/misc/mediatek/cameraisp/src/isp_6s/cam_qos.o := $(CAMERA_CFLAGS)
+
+obj-m += camera_isp.o
+camera_isp-y := drivers/misc/mediatek/cameraisp/src/isp_6s/camera_isp.o
+CFLAGS_drivers/misc/mediatek/cameraisp/src/isp_6s/camera_isp.o := $(CAMERA_CFLAGS)
+
+obj-m += camera_dip_isp6s.o
+camera_dip_isp6s-y := drivers/misc/mediatek/cameraisp/dip/isp_6s/camera_dip.o
+CFLAGS_drivers/misc/mediatek/cameraisp/dip/isp_6s/camera_dip.o := \
+	$(MDP_CFLAGS) -DMTK_DIP_COUNT=1 -DMTK_MSF_OFFSET=1
+
+obj-m += camera_rsc_isp60.o
+camera_rsc_isp60-y := \
+	drivers/misc/mediatek/cameraisp/rsc/engine_request.o \
+	drivers/misc/mediatek/cameraisp/rsc/isp_6s/camera_rsc.o
+CFLAGS_drivers/misc/mediatek/cameraisp/rsc/isp_6s/camera_rsc.o := $(CAMERA_CFLAGS)
+
+# Without protected face detection, which needs the secure world drivers
+obj-m += camera_fdvt_isp51.o
+camera_fdvt_isp51-y := drivers/misc/mediatek/cameraisp/fdvt/5.1/camera_fdvt.o
+CFLAGS_drivers/misc/mediatek/cameraisp/fdvt/5.1/camera_fdvt.o := $(CAMERA_CFLAGS)
+
+obj-m += camera_mem.o
+camera_mem-y := drivers/misc/mediatek/camera_mem/camera_mem.o
+CFLAGS_drivers/misc/mediatek/camera_mem/camera_mem.o := $(CAMERA_CFLAGS)
+
+CAM_CAL_CFLAGS := -I$(DM)/drivers/misc/mediatek/imgsensor/inc \
+                  -I$(DM)/drivers/misc/mediatek/cam_cal/inc \
+                  -I$(DM)/drivers/misc/mediatek/cam_cal/src/custom \
+                  -I$(DM)/drivers/misc/mediatek/cam_cal/src/common/v2
+obj-m += camera_eeprom.o
+camera_eeprom-y := \
+	drivers/misc/mediatek/cam_cal/src/common/v2/eeprom_driver.o \
+	drivers/misc/mediatek/cam_cal/src/common/v2/eeprom_i2c_common_driver.o \
+	drivers/misc/mediatek/cam_cal/src/common/v2/eeprom_utils.o \
+	drivers/misc/mediatek/cam_cal/src/custom/eeprom_i2c_custom_driver.o \
+	drivers/misc/mediatek/cam_cal/src/custom/cam_cal_list.o
+CFLAGS_drivers/misc/mediatek/cam_cal/src/common/v2/eeprom_driver.o := $(CAM_CAL_CFLAGS)
+CFLAGS_drivers/misc/mediatek/cam_cal/src/common/v2/eeprom_i2c_common_driver.o := $(CAM_CAL_CFLAGS)
+CFLAGS_drivers/misc/mediatek/cam_cal/src/common/v2/eeprom_utils.o := $(CAM_CAL_CFLAGS)
+CFLAGS_drivers/misc/mediatek/cam_cal/src/custom/eeprom_i2c_custom_driver.o := $(CAM_CAL_CFLAGS)
+CFLAGS_drivers/misc/mediatek/cam_cal/src/custom/cam_cal_list.o := $(CAM_CAL_CFLAGS)
+
 # The GKI version needs Rust, which this build does not have
 obj-m += ashmem.o
 ashmem-y := drivers/misc/ashmem/ashmem.o

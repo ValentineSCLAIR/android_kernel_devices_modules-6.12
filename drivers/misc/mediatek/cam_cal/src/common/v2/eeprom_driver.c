@@ -35,6 +35,35 @@
 #include "cam_cal_format.h"
 #include "eeprom_utils.h"
 
+/*
+ * TECNO POVA 5 (LH7n): the camera HAL first asks the kernel for parsed
+ * calibration data. The stock driver parses it for a list of sensors which has
+ * none of this phone's cameras, so for them it only returns the error of the
+ * requested data type. The stock data block has 0x2c30 bytes, more than
+ * struct STRUCT_CAM_CAL_DATA_STRUCT in this tree.
+ */
+#define LH7N_CAL_DATA_SIZE 0x2c30
+#define LH7N_CAL_GKI_READ \
+	_IOC(_IOC_READ | _IOC_WRITE, CAM_CALAGIC, 15, LH7N_CAL_DATA_SIZE)
+#define LH7N_CAL_GKI_QUERY \
+	_IOC(_IOC_READ, CAM_CALAGIC, 20, LH7N_CAL_DATA_SIZE)
+#define LH7N_CAL_LIST_SIZE 20
+#define LH7N_CAL_DEVICES 7
+
+static unsigned int lh7n_no_layout(u32 command, u32 device_id)
+{
+	static const unsigned int err[LH7N_CAL_LIST_SIZE] = {
+		0x1, 0x10, 0x100, 0x1000, 0x10000, 0x100000,
+		0x200000, 0x400000, 0x1000000, 0x10000000,
+	};
+
+	if (command >= LH7N_CAL_LIST_SIZE)
+		return CAM_CAL_ERR_NO_CMD;
+	if (!device_id || __ffs(device_id) >= LH7N_CAL_DEVICES)
+		return CAM_CAL_ERR_NO_DEVICE;
+	return err[command];
+}
+
 static struct EEPROM_DRV ginst_drv[MAX_EEPROM_NUMBER];
 
 static struct stCAM_CAL_LIST_STRUCT *get_list(struct CAM_CAL_SENSOR_INFO *sinfo)
@@ -230,7 +259,7 @@ static loff_t eeprom_seek(struct file *a_file, loff_t offset, int whence)
 static long eeprom_ioctl(struct file *a_file, unsigned int a_cmd,
 			 unsigned long a_param)
 {
-	// unsigned int ret;
+	unsigned int ret;
 	void *pBuff = NULL;
 	struct EEPROM_DRV_FD_DATA *pdata =
 		(struct EEPROM_DRV_FD_DATA *) a_file->private_data;
@@ -260,29 +289,18 @@ static long eeprom_ioctl(struct file *a_file, unsigned int a_cmd,
 		must_log("sensor id = 0x%x\n",
 		       pdata->sensor_info.sensor_id);
 		break;
-	// case CAM_CALIOC_G_GKI_QUERY:
-	// 	/* debug_log("QUERY\n"); */
-	// 	break;
-	// case CAM_CALIOC_G_GKI_READ:
-	// 	ret = get_cal_data(pdata, (unsigned int *)pBuff);
-	// 	if (ret == CAM_CAL_ERR_NO_ERR) {
-	// 		if (copy_to_user((u8 __user *) a_param, (u8 *) pBuff, _IOC_SIZE(a_cmd))) {
-	// 			kfree(pBuff);
-	// 			return CAM_CAL_ERR_NO_DEVICE;
-	// 		}
-	// 	}
-	// 	kfree(pBuff);
-	// 	return ret;
-	// case CAM_CALIOC_G_GKI_NEED_POWER_ON:
-	// 	ret = get_is_need_power_on(pdata, (unsigned int *)pBuff);
-	// 	if (ret == CAM_CAL_ERR_NO_ERR) {
-	// 		if (copy_to_user((u8 __user *) a_param, (u8 *) pBuff, _IOC_SIZE(a_cmd))) {
-	// 			kfree(pBuff);
-	// 			return CAM_CAL_ERR_NO_DEVICE;
-	// 		}
-	// 	}
-	// 	kfree(pBuff);
-	// 	return ret;
+	case LH7N_CAL_GKI_QUERY:
+		break;
+	case LH7N_CAL_GKI_READ:
+		/* command at 0x0, device ID at 0x24 */
+		ret = lh7n_no_layout(((u32 *)pBuff)[0], ((u32 *)pBuff)[9]);
+		kfree(pBuff);
+		return ret;
+	case CAM_CALIOC_G_GKI_NEED_POWER_ON:
+		/* command at 0x0, device ID at 0x8 */
+		ret = lh7n_no_layout(((u32 *)pBuff)[0], ((u32 *)pBuff)[2]);
+		kfree(pBuff);
+		return ret;
 	default:
 		kfree(pBuff);
 		must_log("No such command %d\n", a_cmd);
