@@ -1,0 +1,235 @@
+name: LH7n OPlus compile check
+# Quick compile of the OPlus modules against the latest lh7n-ci kernel.
+on:
+  push:
+    branches: [oplus]
+    paths: ['drivers/misc/oplus/**', 'drivers/input/touchscreen/**', 'bringup/**', '.github/workflows/lh7n-oplus.yml']
+  workflow_dispatch:
+permissions:
+  contents: write  # upload the modules to the lh7n-oplus pre-release
+concurrency:
+  group: lh7n-oplus
+  cancel-in-progress: true
+env:
+  COMMON_URL: https://android.googlesource.com/kernel/common
+  COMMON_SHA: e7bfa0cef142bfc8d0d7da32134301e3d6f80098
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  oplus:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: dm
+          sparse-checkout: |
+            drivers/misc/oplus
+            drivers/input/touchscreen/tran_touch
+            drivers/input/touchscreen/focaltech_noflash_common
+            drivers/gpu/drm/mediatek/mediatek_v2
+            drivers/gpu/mediatek/gpufreq/v2/include
+            drivers/gpu/mediatek/mt-plat
+            include
+            bringup
+      - name: Tools
+        run: |
+          (sudo apt-get update -qq && sudo apt-get install -y -qq clang lld llvm bc bison flex libelf-dev dwarves libssl-dev gcc-aarch64-linux-gnu libc6-dev-arm64-cross lz4) &
+          (git init -q common && git -C common fetch -q --depth 1 "$COMMON_URL" "$COMMON_SHA" && git -C common checkout -q FETCH_HEAD) &
+          (mkdir -p kernel out && gh release download lh7n-ci -p lh7n-kernel.tar.gz && tar -xzf lh7n-kernel.tar.gz -C kernel) &
+          wait
+      - name: Prepare
+        run: |
+          cp kernel/.config out/.config; cp kernel/Module.symvers out/
+          make -s -C common O=$PWD/out ARCH=arm64 LLVM=1 -j$(nproc) olddefconfig modules_prepare
+          # Same options, or the modules get other structure layouts than the kernel
+          diff <(grep -E '^CONFIG_' kernel/.config | grep -vE '_VERSION=|_VERSION_TEXT=|^CONFIG_CC_CAN_LINK(_STATIC)?=') <(grep -E '^CONFIG_' out/.config | grep -vE '_VERSION=|_VERSION_TEXT=|^CONFIG_CC_CAN_LINK(_STATIC)?=')
+      - name: OPlus modules
+        run: |
+          set +e
+          rc=0
+          # The modules built here replace the ones in the kernel download
+          grep -vE '/(tran_touch|focaltech_noflash_common|misc/oplus)/' kernel/device-modules.symvers > base.symvers
+          for d in misc/oplus misc/oplus/sepolicy misc/oplus/cpu misc/oplus/mm misc/oplus/charger misc/oplus/health input/touchscreen/tran_touch input/touchscreen/focaltech_noflash_common; do
+            make -C $PWD/common O=$PWD/out ARCH=arm64 LLVM=1 -j$(nproc) -k KBUILD_MODPOST_WARN=1 KBUILD_EXTRA_SYMBOLS="$PWD/base.symvers $(ls $PWD/dm/drivers/misc/oplus/cpu/Module.symvers $PWD/dm/drivers/input/touchscreen/tran_touch/Module.symvers 2>/dev/null | tr '\n' ' ')" M=$PWD/dm/drivers/$d modules > oplus.log 2>&1
+            r=$?; [ $r = 0 ] || rc=$r; sed -i "s#$PWD/dm/drivers/$d/##g; s#$PWD/##g" oplus.log
+            echo "exit code $r, $d, objects $(grep -c '  CC \[M\]' oplus.log)"
+            echo "== errors"; grep -E 'error:|ERROR: modpost|No rule|\*\*\*' oplus.log | sort -u | head -70
+            echo "== hidden bugs"; grep -E 'warning: .*(implicit-function|int-conversion|incompatible|uninitialized)' oplus.log | sort -u | head -30
+            echo "== undefined"; grep -oE '"[^"]+" \[.*undefined!' oplus.log | sort -u
+          done
+          find dm/drivers -name '*.ko' -exec ls -l {} +
+          exit $rc
+      - name: Collect
+        run: |
+          mkdir -p ko; find dm/drivers -name '*.ko' -exec cp {} ko/ \;
+          cat out/include/config/kernel.release
+          want=$(modinfo -F vermagic kernel/modules/tran_touch.ko); echo "kernel: $want"
+          for f in ko/*.ko; do [ "$(modinfo -F vermagic $f)" = "$want" ] || { echo "$f: $(modinfo -F vermagic $f)"; bad=1; }; done
+          llvm-strip -d ko/*.ko
+          tar -czf lh7n-oplus.tar.gz ko; ls -l lh7n-oplus.tar.gz
+          gh release view lh7n-oplus >/dev/null 2>&1 || gh release create lh7n-oplus --prerelease --target oplus --title 'OPlus modules (CI)' --notes 'Built by the OPlus compile check.'
+          gh release upload lh7n-oplus lh7n-oplus.tar.gz --clobber
+          [ -z "$bad" ]
+  # Each test gets its own machine: they run at the same time and don't slow each other
+  test:
+    needs: oplus
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        t: [start, full, sepolicy, swap, root, dlkm]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: dm
+          sparse-checkout: |
+            drivers/misc/oplus
+            drivers/input/touchscreen/tran_touch
+            drivers/input/touchscreen/focaltech_noflash_common
+            drivers/gpu/drm/mediatek/mediatek_v2
+            drivers/gpu/mediatek/gpufreq/v2/include
+            drivers/gpu/mediatek/mt-plat
+            include
+            bringup
+      - name: Test tools
+        run: |
+          (sudo apt-get update -qq && sudo apt-get install -y -qq gcc-aarch64-linux-gnu libc6-dev-arm64-cross lz4 qemu-system-arm ipxe-qemu gdisk erofs-utils secilc) &
+          (mkdir -p kernel out && gh release download lh7n-ci -p lh7n-kernel.tar.gz && tar -xzf lh7n-kernel.tar.gz -C kernel) &
+          (gh release download lh7n-oplus -p lh7n-oplus.tar.gz && tar -xzf lh7n-oplus.tar.gz) &
+          wait
+          ls kernel/Image.gz ko/oplus_sepolicy.ko
+      - name: Start in QEMU
+        if: matrix.t == 'start' || matrix.t == 'full' || matrix.t == 'root' || matrix.t == 'dlkm'
+        run: |
+          python3 dm/bringup/mktestdisk.py disk.img
+          mkdir -p fake/lh7n
+          aarch64-linux-gnu-gcc -static -O2 -o out/init dm/bringup/init.c
+          aarch64-linux-gnu-gcc -static -O2 -o fake/init.android dm/bringup/fakeinit.c
+          echo 60 > fake/lh7n/android; printf new-copy > fake/lh7n/thermal_core
+          # Hardware that QEMU lacks and that only costs time
+          export SKIP_MODULES='mcDrvModule ccci_util_lib ccci_auxadc rps_perf ccmni mtk_mdpm ccci_md_all ccci_ccif ccci_dpmaif btif_drv wmt_drv wmt_chrdev_wifi wlan_drv_gen4m_6789 bt_drv_connac1x gps_drv_stp gps_pwr snd_soc_fs1599 mtk_sp_spk_amp snd_soc_mt6366 mt6358_accdet snd_soc_mtk_common snd_soc_mt6789_afe mt6789_mt6366 tran_fp'
+          T='lh7n_permissive lh7n_guard virtio_pci virtio_blk dummy_hcd cdc_acm'
+          S1='oplus_hw_state oplus_chg_shell'
+          S2="$S1 oplus_bsp_sched_assist oplus_bsp_schedinfo oplus_bsp_frame_boost oplus_bsp_task_cpustats oplus_bsp_game_opt oplus_bsp_cpufreq_health ua_cpu_ioctl oplus_binder_strategy oplus_lh7n_info"
+          run() {
+            cp disk.img $1.img
+            TREES=dm/bringup/android,fake$3 EXTRA_MODULES="$T $2" python3 dm/bringup/mkboot.py out/init kernel/Image.gz ko,kernel/modules,kernel/gki-modules,kernel/conn-modules q-$1
+            rd=q-$1/ramdisk.lz4
+            if [[ $1 = root* ]]; then
+              # rootzstd: loader and module out of the KOWX712 manager, which the test phone has
+              k=; [ $1 = root ] || k='-m kow/kernelsu.ko -i kow/ksuinit'
+              # The way a user adds root: KernelSU's own patcher on the init_boot image
+              python3 dm/bringup/mkinitboot.py $rd $1-clean.img
+              ./ksud boot-patch -b $1-clean.img --kmi android16-6.12 $k -o . --out-name $1-ksu.img
+              python3 dm/bringup/mkinitboot.py -x $1-ksu.img $1.rd
+              # The LZ4 reader takes what follows for a block of its own, unless zeros come first
+              [ $1 = root ] || { lz4 -dc $1.rd | zstd -19 --long=26 -T0 -q > $1.z; { head -c 16 /dev/zero; cat $1.z; } > $1.rd; }
+              # The boot loader puts vendor_boot's LZ4 ramdisk directly in front
+              mkdir -p v-$1/vendor-part; (cd v-$1; find . | cpio -o -H newc --quiet) | lz4 -l -q > $1.v; cat $1.v $1.rd > $1.all; rd=$1.all; ls -l $1.v $1.rd
+            fi
+            timeout 400 qemu-system-aarch64 -M virt,gic-version=3 -cpu cortex-a76 -smp 2 -m 2048 \
+              -nographic -no-reboot -net none -drive file=$1.img,format=raw,if=none,id=d -device virtio-blk-pci,drive=d -kernel kernel/Image -initrd $rd \
+              -append "console=ttyAMA0 loglevel=7 panic=-1 ${MODE-androidboot.force_normal_boot=1} lh7n.map" < /dev/null > $1.log 2>&1 || echo "qemu exit $?"
+          }
+          if [ ${{ matrix.t }} = full ]; then
+            # Everything that goes on the phone together; hybridswap replaces zram
+            L=full; SKIP_MODULES="$SKIP_MODULES zram" run full "$S2 oplus_zstdn oplus_bsp_hybridswap_zram oplus_sepolicy"
+            gh release upload lh7n-oplus out/init --clobber
+          elif [ ${{ matrix.t }} = dlkm ]; then
+            # The order with the modules split over vendor_boot and vendor_dlkm
+            L=dlkm; SPLIT=1 SKIP_MODULES="$SKIP_MODULES zram" run dlkm "$S2 oplus_zstdn oplus_bsp_hybridswap_zram oplus_sepolicy"
+          elif [ ${{ matrix.t }} = root ]; then
+            gh release download lh7n-oplus -p kow.tar.gz && tar -xzf kow.tar.gz
+            gh release download v3.3.2 -R tiann/KernelSU -p ksud-x86_64-unknown-linux-musl -O ksud && chmod +x ksud
+            L='root rootzstd'; SKIP_MODULES="$SKIP_MODULES zram"; for i in $L; do run $i "$S2 oplus_zstdn oplus_bsp_hybridswap_zram oplus_sepolicy" & done; wait
+            for i in $L; do grep -a -iE 'initramfs|rootfs image' $i.log | head -5; done
+            for i in $L; do echo "== KernelSU, $i"; tr -d '\r' < $i.log | grep -a -iE 'ksuinit|kernelsu|CFI failure|Cannot (load|find)' | cut -c1-200 | head -45 || true; done
+          else
+            # daily: no time limit, the USB port is Android's from the start
+            mkdir -p daily/lh7n; echo 0 > daily/lh7n/android
+            # recov: the same kind of image in recovery mode, with the recovery's files
+            mkdir -p recov/lh7n recov/system/bin recov/lib/modules; echo 0 > recov/lh7n/android; touch recov/lh7n/expect-recovery recov/system/bin/recovery
+            cp $(find kernel -name zram.ko | head -1) $(find kernel -name zsmalloc.ko | head -1) recov/lib/modules/
+            printf 'system_heap.ko\nzsmalloc.ko\nmissing.ko\nzram.ko\n' > recov/lib/modules/modules.load.recovery
+            (SKIP_MODULES="$SKIP_MODULES zram"; MODE=; run recov "$S1" ,recov) &
+            L='basic sched daily recov'; run basic "$S1" & run sched "$S2" & run daily "$S1" ,daily & wait
+            grep -aE 'RECOVERY|lib/modules/|FAKE' recov.log | cut -c1-150; grep -aq 'RECOVERY starting, more modules: ok 2 failed 1' recov.log
+            grep -a 'ANDROID USB' daily.log; ! grep -a 'time limit' daily.log
+          fi
+          for i in $L; do
+            echo "== $i"; tr -d '\r' < $i.log | grep -E 'LH7N: RESULT .*(oplus|ua_cpu|horae|tran_touch|focaltech)|LH7N: (MODULES|RESULT (FAIL|HANG))|FAKE finished|Kernel panic|Internal error|Unable to handle|Unknown symbol|disagrees|BUG:|sched_assist' || true
+            echo "warnings $(grep -c 'WARNING:' $i.log)"; tr -d '\r' < $i.log | grep -E 'WARNING:' | head -8 || true
+          done
+          tar -czf lh7n-oplus-logs-${{ matrix.t }}.tar.gz *.log; gh release upload lh7n-oplus lh7n-oplus-logs-${{ matrix.t }}.tar.gz --clobber
+          for i in $L; do grep -q 'FAKE finished, bad 0' $i.log; done
+          [ "${L%% *}" != root ] || for i in $L; do grep -q 'Hello, KernelSU' $i.log && ! grep -qE 'Cannot (load kernelsu|find symbol)' $i.log; done
+      - name: Module packages
+        if: matrix.t == 'dlkm'
+        run: |
+          M=ko,kernel/modules,kernel/gki-modules,kernel/conn-modules
+          # All modules of the phone, without the ones for tests
+          SPLIT=1 SKIP_MODULES=zram EXTRA_MODULES='oplus_hw_state oplus_chg_shell oplus_bsp_sched_assist oplus_bsp_schedinfo oplus_bsp_frame_boost oplus_bsp_task_cpustats oplus_bsp_game_opt oplus_bsp_cpufreq_health ua_cpu_ioctl oplus_binder_strategy oplus_lh7n_info oplus_zstdn oplus_bsp_hybridswap_zram oplus_sepolicy' python3 dm/bringup/mkboot.py out/init kernel/Image.gz $M pk
+          mkdir -p st; for d in ${M//,/ }; do for f in $d/*.ko; do [ -e st/${f##*/} ] || cp $f st/; done; done
+          sudo apt-get install -y -qq llvm attr >/dev/null; llvm-strip --strip-unneeded st/*.ko
+          python3 dm/bringup/mkdlkm.py pk/modules.list st dl
+          mkfs.erofs -zlz4hc,9 --all-root -T 1230768000 --file-contexts=dl/file_contexts vendor_dlkm.img dl/vendor_dlkm
+          fsck.erofs vendor_dlkm.img; ls -l vendor_dlkm.img
+          # Read the image back: same files, right labels
+          mkdir -p mnt && sudo mount -t erofs -o loop,ro vendor_dlkm.img mnt && diff -r mnt dl/vendor_dlkm
+          for f in mnt mnt/lib/modules/modules.load mnt/lib/modules/scp.ko mnt/etc/build.prop; do sudo getfattr --absolute-names -n security.selinux $f | grep -v '^$'; done | tee labels.txt
+          [ $(grep -c vendor_file:s0 labels.txt) = 3 ]; grep -q vendor_configs_file:s0 labels.txt
+          tar -czf vendor_boot-modules.tar.gz -C dl/vendor_boot lib
+          gh release upload lh7n-oplus vendor_dlkm.img vendor_boot-modules.tar.gz --clobber
+      - name: vendor_dlkm from metadata in QEMU
+        if: matrix.t == 'dlkm'
+        run: |
+          mkdir -p f1/lh7n f2/lh7n; cp fake/init.android f1/; cp fake/init.android f2/
+          for i in f1 f2; do echo 0 > $i/lh7n/android; cp fake/lh7n/thermal_core $i/lh7n/; done; touch f1/lh7n/expect-dlkm
+          # f1: the right image; f2: one wrong byte, the modules must come from the ramdisk
+          cp vendor_dlkm.img bad.img; printf X | dd of=bad.img bs=1 seek=4000000 conv=notrunc status=none; ! cmp -s bad.img vendor_dlkm.img
+          DLKM=vendor_dlkm.img python3 dm/bringup/mktestdisk.py f1.img; DLKM=bad.img python3 dm/bringup/mktestdisk.py f2.img
+          sha256sum f1.img f2.img > f.sum
+          export SKIP_MODULES='mcDrvModule ccci_util_lib ccci_auxadc rps_perf ccmni mtk_mdpm ccci_md_all ccci_ccif ccci_dpmaif btif_drv wmt_drv wmt_chrdev_wifi wlan_drv_gen4m_6789 bt_drv_connac1x gps_drv_stp gps_pwr snd_soc_fs1599 mtk_sp_spk_amp snd_soc_mt6366 mt6358_accdet snd_soc_mtk_common snd_soc_mt6789_afe mt6789_mt6366 tran_fp zram'
+          for i in f1 f2; do
+            SPLIT=1 DLKM=vendor_dlkm.img TREES=dm/bringup/android,$i EXTRA_MODULES='lh7n_permissive lh7n_guard virtio_pci virtio_blk dummy_hcd cdc_acm oplus_hw_state oplus_chg_shell oplus_sepolicy' python3 dm/bringup/mkboot.py out/init kernel/Image.gz ko,kernel/modules,kernel/gki-modules,kernel/conn-modules q-$i
+            timeout 300 qemu-system-aarch64 -M virt,gic-version=3 -cpu cortex-a76 -smp 2 -m 2048 \
+              -nographic -no-reboot -net none -drive file=$i.img,format=raw,if=none,id=d -device virtio-blk-pci,drive=d -kernel kernel/Image -initrd q-$i/ramdisk.lz4 \
+              -append "console=ttyAMA0 loglevel=7 panic=-1 androidboot.force_normal_boot=1 lh7n.map" < /dev/null > $i.log 2>&1 &
+          done; wait
+          for i in f1 f2; do echo "== $i"; tr -d '\r' < $i.log | grep -aE 'LH7N: (DLKM|MODULES|SUPER map|RESULT (FAIL|HANG))|vendor_dlkm|FAKE (BAD|finished)|Kernel panic|Internal error|Unable to handle' || true; done
+          tar -czf lh7n-oplus-logs-trial.tar.gz f1.log f2.log; gh release upload lh7n-oplus lh7n-oplus-logs-trial.tar.gz out/init --clobber
+          sha256sum -c f.sum
+          for i in f1 f2; do grep -aq 'FAKE finished, bad 0' $i.log; done
+          grep -aq 'DLKM in place' f1.log; ! grep -aq 'RESULT OK mali_kbase' f1.log
+          grep -aq 'DLKM not used' f2.log; grep -aq 'RESULT OK mali_kbase' f2.log
+      - name: SELinux rules in QEMU
+        if: matrix.t == 'sepolicy'
+        run: |
+          S=dm/drivers/misc/oplus/sepolicy/test
+          mkdir -p sp fakesp/lh7n && aarch64-linux-gnu-gcc -static -O2 -Wall -o sp/init $S/sepoltest.c
+          secilc -m -G -c 30 -o fakesp/lh7n/policy -f /dev/null $S/policy.cil
+          TREES=fakesp SKIP_MODULES='mcDrvModule ccci_util_lib ccci_auxadc rps_perf ccmni mtk_mdpm ccci_md_all ccci_ccif ccci_dpmaif btif_drv wmt_drv wmt_chrdev_wifi wlan_drv_gen4m_6789 bt_drv_connac1x gps_drv_stp gps_pwr snd_soc_fs1599 mtk_sp_spk_amp snd_soc_mt6366 mt6358_accdet snd_soc_mtk_common snd_soc_mt6789_afe mt6789_mt6366 tran_fp' \
+            EXTRA_MODULES='oplus_hw_state oplus_chg_shell oplus_bsp_sched_assist oplus_bsp_schedinfo oplus_bsp_frame_boost ua_cpu_ioctl oplus_lh7n_info oplus_sepolicy' python3 dm/bringup/mkboot.py sp/init kernel/Image.gz ko,kernel/modules,kernel/gki-modules,kernel/conn-modules sp/out
+          timeout 200 qemu-system-aarch64 -M virt,gic-version=3 -cpu cortex-a76 -smp 4 -m 2048 -nographic -no-reboot -net none -kernel kernel/Image -initrd sp/out/ramdisk.lz4 \
+            -append "console=ttyAMA0 loglevel=7 panic=-1" < /dev/null > sepol.log 2>&1 || echo "qemu exit $?"
+          echo "== sepolicy"; tr -d '\r' < sepol.log | grep -E 'SEPOLTEST|oplus_sepolicy|Kernel panic|Internal error|Unable to handle|WARNING:|BUG:' | cut -c1-200 | head -90 || true
+          gzip -kf sepol.log; gh release upload lh7n-oplus sepol.log.gz --clobber
+          grep -q 'SEPOLTEST finished, bad 0' sepol.log
+      - name: Hybridswap in QEMU
+        if: matrix.t == 'swap'
+        run: |
+          mkdir -p sw && aarch64-linux-gnu-gcc -static -O2 -Wall -o sw/init dm/drivers/misc/oplus/mm/test/swaptest.c
+          truncate -s 1G eswap.img
+          SKIP_MODULES=zram EXTRA_MODULES='virtio_pci virtio_blk oplus_zstdn oplus_bsp_hybridswap_zram' python3 dm/bringup/mkboot.py sw/init kernel/Image.gz ko,kernel/modules,kernel/gki-modules,kernel/conn-modules sw/out
+          q="qemu-system-aarch64 -M virt,gic-version=3 -cpu cortex-a76 -smp 2 -m 768 -nographic -no-reboot -net none -kernel kernel/Image -initrd sw/out/ramdisk.lz4"
+          timeout 420 $q -append "console=ttyAMA0 loglevel=5 panic=-1 swaptest=zstdn" < /dev/null > zstdn.log 2>&1 &
+          timeout 600 $q -drive file=eswap.img,format=raw,if=none,id=d,cache=unsafe -device virtio-blk-pci,drive=d \
+            -append "console=ttyAMA0 loglevel=7 hung_task_panic=1 panic=-1" < /dev/null > swap.log 2>&1 || echo "qemu exit $?"
+          wait
+          echo "== zstdn"; tr -d '\r' < zstdn.log | grep -E 'SWAPTEST|Kernel panic|Internal error|Unable to handle|Unknown symbol|BUG:|WARNING:' | cut -c1-220 | head -40 || true
+          echo "== swap"; tr -d '\r' < swap.log | grep -E 'SWAPTEST|Kernel panic|Internal error|Unable to handle|Unknown symbol|disagrees|BUG:|WARNING:|Out of memory|oom-kill|blocked for|hybridswap.*(err|fail)|HYBRIDSWAP' | cut -c1-220 | awk '!s[substr($0,17)]++' | head -150 || true
+          ls -ls eswap.img
+          tar -czf lh7n-oplus-swap.tar.gz swap.log zstdn.log; gh release upload lh7n-oplus lh7n-oplus-swap.tar.gz --clobber
+          grep -q 'SWAPTEST finished, bad 0' swap.log && grep -q 'SWAPTEST finished, bad 0' zstdn.log
