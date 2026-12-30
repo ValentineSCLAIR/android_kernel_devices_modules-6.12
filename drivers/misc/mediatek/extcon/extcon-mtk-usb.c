@@ -119,6 +119,32 @@ static void mtk_usb_extcon_replug_work(struct work_struct *work)
 	}
 }
 
+#if IS_ENABLED(CONFIG_TCPC_CLASS)
+/* Long enough for the Type-C state machine to see a cable from the start */
+#define BOOT_DETACH_DELAY_MS	8000
+
+/*
+ * The USB controller starts as a connected device, for adb in recovery. A
+ * start without a cable brings no detach event, so nothing would take that
+ * back, and its wakeup source and latency request keep the phone out of
+ * suspend and the CPUs out of every idle state but WFI.
+ */
+static void mtk_usb_extcon_boot_work(struct work_struct *work)
+{
+	struct mtk_extcon_info *extcon = container_of(to_delayed_work(work),
+		struct mtk_extcon_info, wq_boot);
+
+	/* A cable that came or went meanwhile has set the role already */
+	if (extcon->c_role != USB_ROLE_NONE || extcon->sink_attached ||
+	    tcpm_inquire_typec_attach_state(extcon->tcpc_dev) !=
+	    TYPEC_UNATTACHED)
+		return;
+
+	dev_info(extcon->dev, "started without a cable, usb off\n");
+	mtk_usb_extcon_set_role(extcon, USB_ROLE_NONE);
+}
+#endif
+
 static bool usb_is_online(struct mtk_extcon_info *extcon)
 {
 	union power_supply_propval pval;
@@ -864,8 +890,13 @@ static int mtk_usb_extcon_probe(struct platform_device *pdev)
 #if IS_ENABLED(CONFIG_TCPC_CLASS)
 	/* tcpc */
 	ret = mtk_usb_extcon_tcpc_init(extcon);
-	if (ret < 0)
+	if (ret < 0) {
 		dev_err(dev, "failed to init tcpc\n");
+	} else {
+		INIT_DELAYED_WORK(&extcon->wq_boot, mtk_usb_extcon_boot_work);
+		queue_delayed_work(extcon->extcon_wq, &extcon->wq_boot,
+				   msecs_to_jiffies(BOOT_DETACH_DELAY_MS));
+	}
 #endif
 
 	platform_set_drvdata(pdev, extcon);
