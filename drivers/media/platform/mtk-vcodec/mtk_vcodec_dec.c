@@ -347,6 +347,57 @@ wait_flush_done:
 	vcodec_trace_end();
 }
 
+/* the HEVC name that only we know, and not v3avpud */
+static u32 added_hevc_name;
+
+/*
+ * HEVC has two names: V4L2_PIX_FMT_HEVC and MediaTek's older 'H265'. v3avpud may
+ * report only one of them and the Codec2 library may ask for the other, which
+ * then finds no profile or level and cannot use the codec. Offer both.
+ */
+static u32 other_hevc_name(u32 fourcc)
+{
+	if (fourcc == V4L2_PIX_FMT_HEVC)
+		return V4L2_PIX_FMT_H265;
+	if (fourcc == V4L2_PIX_FMT_H265)
+		return V4L2_PIX_FMT_HEVC;
+	return 0;
+}
+
+static void add_hevc_format(void)
+{
+	unsigned int i, src = MTK_MAX_DEC_CODECS_SUPPORT, found = 0;
+
+	for (i = 0; i < MTK_MAX_DEC_CODECS_SUPPORT && mtk_vdec_formats[i].fourcc; i++) {
+		if (other_hevc_name(mtk_vdec_formats[i].fourcc)) {
+			src = i;
+			found++;
+		}
+	}
+	/* the entry behind the last one ends the list */
+	if (found == 1 && i < MTK_MAX_DEC_CODECS_SUPPORT - 1) {
+		mtk_vdec_formats[i] = mtk_vdec_formats[src];
+		mtk_vdec_formats[i].fourcc = other_hevc_name(mtk_vdec_formats[src].fourcc);
+	}
+}
+
+static void add_hevc_framesize(void)
+{
+	unsigned int i, src = MTK_MAX_DEC_CODECS_SUPPORT, found = 0;
+
+	for (i = 0; i < MTK_MAX_DEC_CODECS_SUPPORT && mtk_vdec_framesizes[i].fourcc; i++) {
+		if (other_hevc_name(mtk_vdec_framesizes[i].fourcc)) {
+			src = i;
+			found++;
+		}
+	}
+	if (found == 1 && i < MTK_MAX_DEC_CODECS_SUPPORT - 1) {
+		mtk_vdec_framesizes[i] = mtk_vdec_framesizes[src];
+		mtk_vdec_framesizes[i].fourcc = other_hevc_name(mtk_vdec_framesizes[src].fourcc);
+		added_hevc_name = mtk_vdec_framesizes[i].fourcc;
+	}
+}
+
 static void get_supported_format(struct mtk_vcodec_ctx *ctx)
 {
 	unsigned int i;
@@ -358,6 +409,7 @@ static void get_supported_format(struct mtk_vcodec_ctx *ctx)
 			mtk_v4l2_err("Error!! Cannot get supported format");
 			return;
 		}
+		add_hevc_format();
 
 		for (i = 0; i < MTK_MAX_DEC_CODECS_SUPPORT; i++) {
 			if (mtk_vdec_formats[i].fourcc != 0)
@@ -394,6 +446,7 @@ static void get_supported_framesizes(struct mtk_vcodec_ctx *ctx)
 				ctx->id);
 			return;
 		}
+		add_hevc_framesize();
 
 		for (i = 0; i < MTK_MAX_DEC_CODECS_SUPPORT; i++) {
 			if (mtk_vdec_framesizes[i].fourcc != 0) {
@@ -3043,6 +3096,8 @@ static int vidioc_enum_frameintervals(struct file *file, void *priv,
 	fival->type = V4L2_FRMIVAL_TYPE_STEPWISE;
 	mutex_lock(&ctx->dev->cap_mutex);
 	mtk_vdec_frameintervals.fourcc = fival->pixel_format;
+	if (added_hevc_name && fival->pixel_format == added_hevc_name)
+		mtk_vdec_frameintervals.fourcc = other_hevc_name(added_hevc_name);
 	mtk_vdec_frameintervals.width = fival->width;
 	mtk_vdec_frameintervals.height = fival->height;
 
