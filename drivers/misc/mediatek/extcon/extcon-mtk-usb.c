@@ -26,6 +26,12 @@
 #if IS_ENABLED(CONFIG_TCPC_CLASS)
 #include "tcpm.h"
 #endif
+#include "charger_class.h"
+
+/* 5 V output for an attached USB device, the limits of the stock LH7n kernel */
+#define OTG_BOOST_UA		1200000
+#define OTG_BOOST_HOT_UA	500000
+#define OTG_HOT_TEMP		450	/* 0.1 degrees C */
 
 static const unsigned int usb_extcon_cable[] = {
 	EXTCON_USB,
@@ -220,12 +226,63 @@ fail:
 	return ret;
 }
 
+/*
+ * LH7n has no vbus-supply in its device tree. The 5 V come from the boost
+ * converter of the charger, and only its enable_otg() prepares the chip for
+ * that (discharge, watchdog, Hi-Z). regulator_get() would hand out a dummy.
+ */
+static int mtk_usb_extcon_charger_vbus(struct mtk_extcon_info *extcon,
+				       bool is_on)
+{
+	union power_supply_propval temp = { 0 };
+	struct device *dev = extcon->dev;
+	struct power_supply *bat;
+	u32 limit = OTG_BOOST_UA;
+	int ret;
+
+	if (extcon->vbus_on == is_on)
+		return 0;
+
+	if (!extcon->chg_dev)
+		extcon->chg_dev = get_charger_by_name("primary_chg");
+	if (!extcon->chg_dev) {
+		dev_err(dev, "no charger to switch vbus\n");
+		return -ENODEV;
+	}
+
+	if (is_on) {
+		bat = power_supply_get_by_name("battery");
+		if (bat) {
+			if (!power_supply_get_property(bat,
+					POWER_SUPPLY_PROP_TEMP, &temp) &&
+			    temp.intval >= OTG_HOT_TEMP)
+				limit = OTG_BOOST_HOT_UA;
+			power_supply_put(bat);
+		}
+		ret = charger_dev_set_boost_current_limit(extcon->chg_dev,
+							  limit);
+		if (ret < 0)
+			dev_err(dev, "vbus current limit failed (%d)\n", ret);
+	}
+
+	ret = charger_dev_enable_otg(extcon->chg_dev, is_on);
+	dev_info(dev, "vbus turn %s, limit %u uA (%d)\n",
+		 is_on ? "on" : "off", limit, ret);
+	/* Switching off fails if the chip did it itself after a fault */
+	extcon->vbus_on = is_on && ret >= 0;
+
+	return is_on ? ret : 0;
+}
+
 static int mtk_usb_extcon_set_vbus(struct mtk_extcon_info *extcon,
 							bool is_on)
 {
 	struct regulator *vbus = extcon->vbus;
 	struct device *dev = extcon->dev;
 	int ret;
+
+	if (extcon->vbus_by_charger)
+		return mtk_usb_extcon_charger_vbus(extcon, is_on);
 
 	if (IS_ERR_OR_NULL(extcon->vbus)) {
 		extcon->vbus = devm_regulator_get(dev, "vbus");
@@ -767,9 +824,13 @@ static int mtk_usb_extcon_probe(struct platform_device *pdev)
 		extcon->c_role = USB_ROLE_NONE;
 
 	/* vbus */
-	ret = mtk_usb_extcon_vbus_init(extcon);
-	if (ret < 0)
-		dev_err(dev, "failed to init vbus\n");
+	extcon->vbus_by_charger =
+		!of_property_present(dev->of_node, "vbus-supply");
+	if (!extcon->vbus_by_charger) {
+		ret = mtk_usb_extcon_vbus_init(extcon);
+		if (ret < 0)
+			dev_err(dev, "failed to init vbus\n");
+	}
 
 	extcon->bypss_typec_sink =
 		of_property_read_bool(dev->of_node,

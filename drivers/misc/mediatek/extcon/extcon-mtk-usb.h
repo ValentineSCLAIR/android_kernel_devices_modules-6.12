@@ -3,6 +3,8 @@
  * Copyright (C) 2020 MediaTek Inc.
  */
 
+struct charger_device;
+
 struct mtk_extcon_info {
 	struct device *dev;
 	struct extcon_dev *edev;
@@ -10,6 +12,8 @@ struct mtk_extcon_info {
 	unsigned int c_role; /* current data role */
 	struct workqueue_struct *extcon_wq;
 	struct regulator *vbus;
+	struct charger_device *chg_dev;
+	bool vbus_by_charger;	/* no vbus-supply in the device tree */
 	unsigned int vbus_vol;
 	unsigned int vbus_cur;
 	bool vbus_on;
