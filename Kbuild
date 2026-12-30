@@ -354,6 +354,8 @@ ged-y := \
     drivers/gpu/mediatek/ged/src/ged_dcs.o \
     drivers/gpu/mediatek/ged/src/ged_debugFS.o \
     drivers/gpu/mediatek/ged/src/ged_sync.o
+# The GPU frame target follows the panel refresh rate only with this set; it stays at 60 fps otherwise
+CFLAGS_drivers/gpu/mediatek/ged/src/ged_kpi.o := -DCONFIG_DEVICE_MODULES_DRM_MEDIATEK=1 -I$(DM)/drivers/gpu/drm/mediatek/mediatek_v2
 
 obj-m += mediatek-drm.o
 mediatek-drm-y := \
