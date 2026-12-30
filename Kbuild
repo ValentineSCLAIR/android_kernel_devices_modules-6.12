@@ -944,6 +944,10 @@ trusted_mem-y := \
     drivers/misc/mediatek/trusted_mem/tee_impl/tee_ops.o
 CFLAGS_drivers/misc/mediatek/trusted_mem/tee_impl/tee_ops.o := -I$(DM)/drivers/tee/gud/510/MobiCoreDriver/public/GP
 
+# NXP PN557 NFC controller
+obj-m += nfc_i2c.o
+nfc_i2c-y := drivers/misc/mediatek/nfc/nfc_i2c.o
+
 obj-m += mtk_sec_heap.o
 mtk_sec_heap-y := \
     drivers/dma-buf/heaps/mtk_sec_heap_main.o \
