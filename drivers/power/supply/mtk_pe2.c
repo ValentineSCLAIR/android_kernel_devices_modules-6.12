@@ -710,8 +710,9 @@ static int pe2_sc_set_charger(struct chg_alg_device *alg)
 	} else
 		pe2->charging_current1 = pe2->sc_charger_current;
 
-	pe2->charging_current1 = pe2->charging_current1 < pe2->mmi_fcc?
-		pe2->charging_current1: pe2->mmi_fcc;
+	/* 0: no limit was set, only Motorola's charger does that */
+	if (pe2->mmi_fcc > 0)
+		pe2->charging_current1 = min(pe2->charging_current1, pe2->mmi_fcc);
 
 	if (pe2->input_current_limit1 != -1 &&
 		pe2->input_current_limit1 <
