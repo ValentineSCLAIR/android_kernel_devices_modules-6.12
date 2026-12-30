@@ -163,10 +163,6 @@ int tmem_ffa_page_free(int type, void *buf_info, void *ops) { return -ENODEV; }
 EXPORT_SYMBOL_GPL(tmem_ffa_page_free);
 int tmem_register_ffa_module(void *ops) { return 0; }
 EXPORT_SYMBOL_GPL(tmem_register_ffa_module);
-bool is_disable_map_sec(void) { return true; }
-EXPORT_SYMBOL_GPL(is_disable_map_sec);
-int tmem_type2sec_id(int type) { return 0; }
-EXPORT_SYMBOL_GPL(tmem_type2sec_id);
 unsigned long pkvm_el2_mod_call(int id, ...) { return -ENODEV; }
 EXPORT_SYMBOL_GPL(pkvm_el2_mod_call);
 

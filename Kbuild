@@ -941,8 +941,39 @@ trusted_mem-y := \
     drivers/misc/mediatek/trusted_mem/ssmr/memory_ssmr.o \
     drivers/misc/mediatek/trusted_mem/tee_devices.o \
     drivers/misc/mediatek/trusted_mem/tee_impl/tee_invoke.o \
-    drivers/misc/mediatek/trusted_mem/tee_impl/tee_ops.o
+    drivers/misc/mediatek/trusted_mem/tee_impl/tee_ops.o \
+    drivers/misc/mediatek/trusted_mem/mtee_devices.o \
+    drivers/misc/mediatek/trusted_mem/mtee_impl/mtee_ops.o \
+    drivers/misc/mediatek/trusted_mem/mtee_impl/mtee_invoke.o \
+    drivers/misc/mediatek/trusted_mem/mtee_impl/tmem_carveout_heap.o
 CFLAGS_drivers/misc/mediatek/trusted_mem/tee_impl/tee_ops.o := -I$(DM)/drivers/tee/gud/510/MobiCoreDriver/public/GP
+
+# MTEE in the GenieZone hypervisor: LH7n keeps its secure video memory there
+GZ := drivers/misc/mediatek/geniezone
+GZ_CFLAGS := -I$(DM)/$(GZ) -I$(DM)/$(GZ)/include -I$(DM)/$(GZ)/public -I$(DM)/$(GZ)/gz-trusty \
+             -I$(DM)/drivers/misc/mediatek/trusted_mem/public \
+             -DCONFIG_MTK_ENABLE_GENIEZONE=1 -DCONFIG_MTK_GZ_KREE=1 -DMTEE_DEVICES_SUPPORT
+
+obj-m += gz_trusty_mod.o gz_irq_mod.o gz_virtio_mod.o gz_ipc_mod.o gz_log_mod.o gz_tz_system.o gz_main_mod.o
+gz_trusty_mod-y := $(GZ)/gz-trusty/trusty.o $(GZ)/gz-trusty/smcnr-table.o
+gz_irq_mod-y := $(GZ)/gz-trusty/trusty-irq.o
+gz_virtio_mod-y := $(GZ)/gz-trusty/trusty-virtio.o $(GZ)/gz-trusty/trusty-mem.o
+gz_ipc_mod-y := $(GZ)/gz-trusty/trusty-ipc.o
+gz_log_mod-y := $(GZ)/gz-trusty/gz-log.o
+gz_tz_system-y := $(GZ)/tz_system.o $(GZ)/mtee-kree/tz_mmap.o $(GZ)/mtee-kree/kree_mem.o
+gz_main_mod-y := $(GZ)/gz_main.o $(GZ)/mtee_ut/gz_ut.o $(GZ)/mtee_ut/gz_shmem_ut.o \
+                 $(GZ)/mtee_ut/gz_vreg_ut.o $(GZ)/mtee_ut/gz_chmem_ut.o
+
+obj-m += iommu_gz.o
+iommu_gz-y := drivers/misc/mediatek/iommu/iommu_pseudo.o drivers/misc/mediatek/iommu/iommu_gz_sec.o
+
+# Only for these files: the GPU and EMI drivers know the same switches
+$(foreach o,$(trusted_mem-y) $(gz_trusty_mod-y) $(gz_irq_mod-y) $(gz_virtio_mod-y) $(gz_ipc_mod-y) \
+            $(gz_log_mod-y) $(gz_tz_system-y) $(gz_main_mod-y) $(iommu_gz-y), \
+    $(eval CFLAGS_$(o) += $(GZ_CFLAGS)))
+
+obj-m += widevine_driver.o
+widevine_driver-y := drivers/misc/mediatek/widevine_drm/widevine_driver.o
 
 # NXP PN557 NFC controller
 obj-m += nfc_i2c.o

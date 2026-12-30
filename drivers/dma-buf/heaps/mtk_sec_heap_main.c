@@ -1092,10 +1092,60 @@ static int mtk_region_heap_create(void)
 }
 
 static struct list_head secure_heap_config_data;
+
+/*
+ * Device trees made for 5.10 only have one node for the IOMMU: the names were
+ * in the driver, and the sizes are in memory-ssmr-features.
+ */
+#define DMA_HEAP_MTK_SEC_REGION_BASE	U32_MAX
+static const struct {
+	const char *name, *align_name, *size;
+	enum TRUSTED_MEM_REQ_TYPE type;
+} region_base_heaps[] = {
+	{ "mtk_svp_region", "mtk_svp_region-aligned", "svp-region-based-size",
+	  TRUSTED_MEM_REQ_SVP_REGION },
+	{ "mtk_prot_region", "mtk_prot_region-aligned", "prot-region-based-size",
+	  TRUSTED_MEM_REQ_PROT_REGION },
+	{ "mtk_wfd_region", "mtk_wfd_region-aligned", "wfd-region-based-size",
+	  TRUSTED_MEM_REQ_WFD_REGION },
+};
+
+static int mtk_region_base_probe(struct device *dev)
+{
+	struct device_node *ssmr = of_find_compatible_node(NULL, NULL, "mediatek,memory-ssmr-features");
+	struct mtk_dma_heap_config *heap_config;
+	int i, ret = 0;
+	u64 size;
+
+	if (!ssmr)
+		dev_warn(dev, "no memory-ssmr-features node, no secure heaps\n");
+	for (i = 0; i < ARRAY_SIZE(region_base_heaps); i++) {
+		if (of_property_read_u64(ssmr, region_base_heaps[i].size, &size) || !size)
+			continue;
+		heap_config = kzalloc(sizeof(*heap_config), GFP_KERNEL);
+		if (!heap_config) {
+			ret = -ENOMEM;
+			break;
+		}
+		heap_config->heap_type = DMA_HEAP_MTK_SEC_REGION;
+		heap_config->heap_name = region_base_heaps[i].name;
+		heap_config->region_heap_align_name = region_base_heaps[i].align_name;
+		heap_config->trusted_mem_type = region_base_heaps[i].type;
+		heap_config->dev = dev;
+		list_add_tail(&heap_config->list_node, &secure_heap_config_data);
+	}
+	of_node_put(ssmr);
+	return ret;
+}
+
 static int mtk_dma_heap_config_probe(struct platform_device *pdev)
 {
+	const struct mtk_dma_heap_match_data *data = of_device_get_match_data(&pdev->dev);
 	struct mtk_dma_heap_config *heap_config;
 	int ret;
+
+	if (data && data->dmaheap_type == DMA_HEAP_MTK_SEC_REGION_BASE)
+		return mtk_region_base_probe(&pdev->dev);
 
 	heap_config = kzalloc(sizeof(*heap_config), GFP_KERNEL);
 	if (!heap_config)
@@ -1117,7 +1167,12 @@ static const struct mtk_dma_heap_match_data dmaheap_data_mtk_page = {
 	.dmaheap_type = DMA_HEAP_MTK_SEC_PAGE,
 };
 
+static const struct mtk_dma_heap_match_data dmaheap_data_mtk_region_base = {
+	.dmaheap_type = DMA_HEAP_MTK_SEC_REGION_BASE,
+};
+
 static const struct of_device_id mtk_dma_heap_match_table[] = {
+	{.compatible = "mediatek,dmaheap-region-base", .data = &dmaheap_data_mtk_region_base},
 	{.compatible = "mediatek,dmaheap-mtk-sec-region", .data = &dmaheap_data_mtk_region},
 	{.compatible = "mediatek,dmaheap-mtk-sec-page", .data = &dmaheap_data_mtk_page},
 	{},
