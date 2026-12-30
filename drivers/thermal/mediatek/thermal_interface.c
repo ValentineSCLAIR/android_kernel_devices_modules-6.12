@@ -438,14 +438,14 @@ static int therm_intf_read_cputcm_s32(int offset)
 {
 	void __iomem *addr_cputcm = thermal_cputcm_base + offset;
 
-	return sign_extend32(readl(addr_cputcm), 31);
+	return thermal_cputcm_base ? sign_extend32(readl(addr_cputcm), 31) : THERMAL_TEMP_INVALID;
 }
 
 static int therm_intf_read_cputcm(int offset)
 {
 	void __iomem *addr_cputcm = thermal_cputcm_base + offset;
 
-	return readl(addr_cputcm);
+	return thermal_cputcm_base ? readl(addr_cputcm) : THERMAL_TEMP_INVALID;
 }
 
 static void therm_intf_write_cputcm(unsigned int val, int offset)
