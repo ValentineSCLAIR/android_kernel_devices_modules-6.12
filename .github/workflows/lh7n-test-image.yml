@@ -1,0 +1,123 @@
+name: LH7n test image
+# Builds the bring-up boot image from the latest lh7n-ci kernel and boots it in QEMU.
+on:
+  push:
+    branches: [lineage-23.2]
+    paths: ['bringup/**', '.github/workflows/lh7n-test-image.yml']
+  workflow_run:
+    workflows: [LH7n full build]
+    types: [completed]
+  workflow_dispatch:
+permissions:
+  contents: write  # upload the image to the lh7n-ci pre-release
+concurrency:
+  group: lh7n-test-image-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  image:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: bringup
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends gcc-aarch64-linux-gnu libc6-dev-arm64-cross lz4 qemu-system-arm ipxe-qemu gdisk erofs-utils
+      - name: Build
+        run: |
+          mkdir -p kernel out
+          gh release download lh7n-ci -p lh7n-kernel.tar.gz
+          tar -xzf lh7n-kernel.tar.gz -C kernel
+          aarch64-linux-gnu-gcc -static -O2 -Wall -Wextra -Wno-empty-body -o out/init bringup/init.c
+          python3 bringup/mkboot.py out/init kernel/Image.gz kernel/modules,kernel/gki-modules,kernel/conn-modules out
+          # Same image plus an emulated USB port and disk drivers, for QEMU only
+          EXTRA_MODULES='virtio_pci virtio_blk dummy_hcd cdc_acm' python3 bringup/mkboot.py out/init kernel/Image.gz kernel/modules,kernel/gki-modules,kernel/conn-modules qemu
+      - name: Boot in QEMU
+        run: |
+          python3 bringup/mktestdisk.py disk.img; sha256sum disk.img > disk.sum
+          timeout 900 qemu-system-aarch64 -M virt,gic-version=3 -cpu cortex-a76 -smp 4 -m 2048 \
+            -nographic -no-reboot -net none -drive file=disk.img,format=raw,if=none,id=d -device virtio-blk-pci,drive=d -kernel kernel/Image -initrd qemu/ramdisk.lz4 \
+            -append "console=ttyAMA0 loglevel=7 panic=-1 mem=1984M ramoops.mem_address=0xbc000000 ramoops.mem_size=0xe0000 ramoops.console_size=0x40000 ramoops.pmsg_size=0x40000" < /dev/null > qemu.log 2>&1 || echo "qemu exit $?"
+          tr -d '\r' < qemu.log | sed -n 's/^.*LH7N: /LH7N: /p' | grep -v 'LH7N: LOAD' || true
+          echo "== disk unchanged"; sha256sum -c disk.sum
+          echo "== usb"; grep -iE 'dummy_hcd|cdc_acm|USB device|Product:' qemu.log | grep -v LH7N | tail -12 || true
+          echo "== oops"; grep -nE 'Unable to handle|Internal error|Kernel panic|BUG:|WARNING:|Unknown symbol|disagrees' qemu.log | head -40 || true
+      - name: Android start in QEMU
+        run: |
+          # A stand-in for Android's init, which tries to write to the disk
+          mkdir -p fake/lh7n && cp out/init init-static
+          aarch64-linux-gnu-gcc -static -O2 -Wall -Wextra -Wno-empty-body -o fake/init.android bringup/fakeinit.c
+          echo 120 > fake/lh7n/android  # btif_drv and wmt_drv use 40 s without their hardware
+          printf new-copy > fake/lh7n/thermal_core
+          TREES=bringup/android,fake EXTRA_MODULES='lh7n_permissive lh7n_guard virtio_pci virtio_blk dummy_hcd cdc_acm' python3 bringup/mkboot.py out/init kernel/Image.gz kernel/modules,kernel/gki-modules,kernel/conn-modules qemu2
+          timeout 600 qemu-system-aarch64 -M virt,gic-version=3 -cpu cortex-a76 -smp 4 -m 2048 \
+            -nographic -no-reboot -net none -drive file=disk.img,format=raw,if=none,id=d -device virtio-blk-pci,drive=d -kernel kernel/Image -initrd qemu2/ramdisk.lz4 \
+            -append "console=ttyAMA0 loglevel=7 panic=-1 androidboot.force_normal_boot=1 lh7n.map" < /dev/null > android.log 2>&1 || echo "qemu exit $?"
+          cp android.log out/
+          tr -d '\r' < android.log | grep -E 'LH7N: (MODULES|PROTECT|ANDROID|SUPER|RESULT (FAIL|HANG))|FAKE|Kernel panic|Internal error|Unable to handle' || true
+          sha256sum -c disk.sum
+          grep -q 'FAKE finished, bad 0' android.log && grep -q 'ANDROID time limit' android.log
+      - name: Recovery start in QEMU
+        env:
+          SKIP_MODULES: mcDrvModule ccci_util_lib ccci_auxadc rps_perf ccmni mtk_mdpm ccci_md_all ccci_ccif ccci_dpmaif btif_drv wmt_drv wmt_chrdev_wifi wlan_drv_gen4m_6789 bt_drv_connac1x gps_drv_stp gps_pwr snd_soc_fs1599 mtk_sp_spk_amp snd_soc_mt6366 mt6358_accdet snd_soc_mtk_common snd_soc_mt6789_afe mt6789_mt6366 tran_fp
+        run: |
+          mkdir -p fakerec/lh7n && cp fake/init.android fakerec/ && echo '75 30' > fakerec/lh7n/recovery
+          TREES=bringup/recovery,fakerec EXTRA_MODULES='lh7n_permissive lh7n_guard virtio_pci virtio_blk dummy_hcd cdc_acm' python3 bringup/mkboot.py out/init kernel/Image.gz kernel/modules,kernel/gki-modules,kernel/conn-modules qemu3
+          cp disk.img disk2.img  # QEMU locks the file
+          run() {
+            timeout 300 qemu-system-aarch64 -M virt,gic-version=3 -cpu cortex-a76 -smp 2 -m 2048 \
+              -nographic -no-reboot -net none -drive file=$1,format=raw,if=none,id=d -device virtio-blk-pci,drive=d -kernel kernel/Image -initrd qemu3/ramdisk.lz4 \
+              -append "console=ttyAMA0 loglevel=7 panic=-1 mem=1984M ramoops.mem_address=0xbc000000 ramoops.mem_size=0xe0000 ramoops.console_size=0x40000 $2" < /dev/null > $3 2>&1 || echo "qemu exit $?"
+          }
+          run disk.img "" recovery.log &
+          run disk2.img "androidboot.force_normal_boot=1" recovery-normal.log &
+          wait
+          cp recovery.log out/
+          for f in recovery.log recovery-normal.log; do echo "== $f"; tr -d '\r' < $f | grep -E 'LH7N: (MODULES|PROTECT|ANDROID|RECOVERY|GUARD|USB|RESULT (FAIL|HANG))|FAKE|Kernel panic|Internal error|Unable to handle' || true; done
+          sha256sum -c disk.sum
+          grep -q 'FAKE finished, bad 0' recovery.log && grep -q 'RECOVERY time limit' recovery.log && grep -q 'restarting to recovery' recovery-normal.log
+      - name: Real data in QEMU
+        env:
+          SKIP_MODULES: mcDrvModule ccci_util_lib ccci_auxadc rps_perf ccmni mtk_mdpm ccci_md_all ccci_ccif ccci_dpmaif btif_drv wmt_drv wmt_chrdev_wifi wlan_drv_gen4m_6789 bt_drv_connac1x gps_drv_stp gps_pwr snd_soc_fs1599 mtk_sp_spk_amp snd_soc_mt6366 mt6358_accdet snd_soc_mtk_common snd_soc_mt6789_afe mt6789_mt6366 tran_fp
+        run: |
+          # Android and the recovery, both with userdata and metadata writable
+          export EXTRA_MODULES='lh7n_permissive lh7n_guard virtio_pci virtio_blk dummy_hcd cdc_acm'
+          M=kernel/modules,kernel/gki-modules,kernel/conn-modules
+          TREES=bringup/android,bringup/android-data,fake python3 bringup/mkboot.py out/init kernel/Image.gz $M qemu4
+          TREES=bringup/recovery,bringup/recovery-data,fakerec python3 bringup/mkboot.py out/init kernel/Image.gz $M qemu5
+          run() {
+            cp disk.img $1.img
+            timeout 300 qemu-system-aarch64 -M virt,gic-version=3 -cpu cortex-a76 -smp 2 -m 2048 \
+              -nographic -no-reboot -net none -drive file=$1.img,format=raw,if=none,id=d -device virtio-blk-pci,drive=d -kernel kernel/Image -initrd $2/ramdisk.lz4 \
+              -append "console=ttyAMA0 loglevel=7 panic=-1 $3" < /dev/null > $1.log 2>&1 || echo "qemu exit $?"
+          }
+          run real-android qemu4 "androidboot.force_normal_boot=1 lh7n.map" &
+          run real-recovery qemu5 "" &
+          wait
+          for i in real-android real-recovery; do echo "== $i"; tr -d '\r' < $i.log | grep -E 'LH7N: (PROTECT|ANDROID|RECOVERY|GUARD)|FAKE|Kernel panic|Internal error|Unable to handle' || true; done
+          python3 - <<'E'
+          a = open('disk.img', 'rb').read()
+          for n in 'real-android', 'real-recovery':
+              b = open(n + '.img', 'rb').read()
+              assert len(a) == len(b)
+              M = 1 << 20
+              for s, e, same in (0, 50 * M, 1), (50 * M, 66 * M, 0), (66 * M, 67 * M, 1), (67 * M, 68 * M, 0), (68 * M, len(a), 1):
+                  assert (a[s:e] == b[s:e]) == bool(same), (n, s, e)
+              print(n, 'changed only userdata and metadata')
+          E
+          for i in real-android real-recovery; do grep -q 'FAKE finished, bad 0' $i.log; done
+          cp real-android.log real-recovery.log out/
+      - name: Upload
+        if: ${{ !cancelled() }}
+        run: |
+          cp qemu.log out/ 2>/dev/null || true
+          (cd out && sha256sum lh7n-test-boot.img > SHA256SUMS)
+          tar -czf lh7n-test-image.tar.gz -C out lh7n-test-boot.img init modules.list SHA256SUMS qemu.log $(cd out && ls android.log recovery.log 2>/dev/null)
+          gh release upload lh7n-ci lh7n-test-image.tar.gz --clobber
+          grep -q 'LH7N: END' qemu.log && grep -q 'LH7N: SUPER mounted 2 partitions' qemu.log

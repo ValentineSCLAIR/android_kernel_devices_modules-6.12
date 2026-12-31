@@ -1,0 +1,236 @@
+# Modules for the LH7n bring-up image, in load order. Dependencies are added
+# automatically. "!name" must never be loaded, not even as a dependency.
+!mt6375_charger
+
+# Watchdog, pins, clocks, power domains
+mtk_wdt
+syscon_reboot_mode
+mtk_devinfo
+reset_ti_syscon
+pinctrl_mtk_v2
+pinctrl_mt6789
+clk_common
+clk_mt6789
+clk_mt6789_audiosys
+clk_mt6789_cam
+clk_mt6789_mmsys
+clk_mt6789_img
+clk_mt6789_i2c
+clk_mt6789_bus
+clk_mt6789_vcodec
+clk_mt6789_disp_dsc
+clk_mt6789_impen
+clk_mt6789_mfgcfg
+mtk_scpsys
+mtk_scpsys_mt6789
+clk_fmeter_mt6789
+
+# PMIC and buses
+mtk_pmic_wrap
+mt6397
+mt6358_regulator
+mt635x_auxadc
+mt6577_auxadc
+clkbuf
+i2c_mt65xx
+spi_mt65xx
+mtk_uart_apdma
+rtc_mt6397
+mtk_pmic_keys
+mtk_kpd
+extdev_io_class
+rt5133_regulator
+
+# DRAM and bus bandwidth
+mtk_dramc
+mtk_dvfsrc
+mtk_dvfsrc_regulator
+mtk_icc_core
+mtk_emi
+mtk_dvfsrc_helper
+mtk_dvfsrc_devfreq
+emi
+emi_mpu
+
+# Storage
+phy_mtk_ufs
+ufs_mediatek_mod
+
+# USB
+phy_generic
+phy_mtk_tphy
+musb_hdrc
+musb_main
+
+# Clock hopping through the MCUPM firmware, before the clocks that follow the
+# multimedia voltage
+mtk_mbox_mailbox
+mcupm
+fhctl
+
+# Display
+mtk_smi
+mtk_mmdvfs
+mmqos_common
+mmqos_mt6789
+mtk_iommu
+system_heap
+mtk_cmdq_drv_ext
+cmdq_platform_mt6789
+mtk_sync
+mtk_disp_notify
+mtk_mml
+mtk_panel_ext
+tran_drm_panel_i2c
+ft8726_fhdp_dsi_vdo_dsc_tm_tm_120hz_lh7n
+pwm_mtk_disp
+leds_mtk
+leds_mtk_disp
+leds_mtk_pwm
+mediatek_drm
+
+# Power management processors, CPU frequency
+tinysys_scmi
+sspm_v3
+mediatek_cpufreq_hw
+
+# Trustonic TEE, needed for the data encryption keys
+mcDrvModule
+
+# Shared memory for Android's app system
+ashmem
+
+# GPU: power and clock control, then the Mali driver
+mtk_gpu_hal
+mtk_gpufreq_wrapper_legacy
+mtk_gpufreq_mt6789
+ged
+mali_kbase
+
+# Compressed memory: Android turns it on once it has started
+zsmalloc
+zram
+
+# Secure memory for protected video: the hypervisor's MTEE, its heaps, Widevine
+gz_trusty_mod
+gz_irq_mod
+gz_virtio_mod
+gz_ipc_mod
+gz_log_mod
+gz_tz_system
+trusted_mem
+iommu_gz
+mtk_sec_heap
+gz_main_mod
+widevine_driver
+
+# Video decoder and encoder. The ROM's v3avpud drives them through /dev/vcu.
+mtk_vcodec_common
+cmdq_sec_none
+mtk_vcu
+mtk_vcodec_dec
+mtk_vcodec_enc
+# Converts decoded pictures to the formats apps ask for
+vdec_fmt
+mdp_drv_mt6789
+# Photo encoder
+mtk_jpeg
+
+# Motion, light and distance sensors, behind the SCP processor
+mtk_afe_external
+scp
+hf_manager
+sensorhub
+
+# Touch: the FocalTech chip driver (the framework, tran_touch, is above)
+focaltech_noflash_common
+
+# Battery gauge and temperatures
+mt635x_efuse
+mt6358_battery
+mtk_battery_manager
+thermal_interface
+thermal_trace
+soc_temp_lvts
+pmic_temp
+thermal_generic_adc
+backlight_cooling
+
+# Modem
+ccci_util_lib
+ccci_auxadc
+rps_perf
+ccmni
+mtk_mdpm
+ccci_md_all
+ccci_ccif
+ccci_dpmaif
+
+# Wi-Fi, Bluetooth and GPS. The ROM tries to load its own 5.10 copies later,
+# so these have to be there first.
+btif_drv
+rfkill
+cfg80211
+wmt_drv
+wmt_chrdev_wifi
+wlan_drv_gen4m_6789
+bt_drv_connac1x
+gps_drv_stp
+gps_pwr
+
+# Vibrator
+fs3xxx_haptic
+
+# Charging, after the gauge: it stops without a battery temperature.
+# rt9471 limits the current to 500 mA (max_ma) for now.
+rt9471
+tcpc_class
+tcpc_rt1711h
+mtk_chg_type_det
+mtk_charger_framework
+tcpci_late_sync
+# Switches USB to host and the 5 V output on for OTG devices
+extcon_mtk_usb
+
+# Idle and suspend: tells the secure firmware which interrupts (USB, Bluetooth,
+# volume keys, watchdog) and which power levels it has to handle in deep idle
+mtk_lpm
+mtk_lpm_plat_v1
+
+# Sound: speaker amplifier, codec, headphone detection, audio engine, then the
+# sound card that connects them
+snd_soc_fs1599
+mtk_sp_spk_amp
+snd_soc_mt6366
+mt6358_accdet
+snd_soc_mtk_common
+snd_soc_mt6789_afe
+mt6789_mt6366
+
+# Fingerprint sensor
+tran_fp
+
+# SD card
+mtk_sd
+
+# NFC
+nfc_i2c
+
+# Flash LEDs (rear and front)
+flashlight
+flashlights_aw36515
+
+# Camera: sensors, focus motor, calibration data, image processors
+imgsensor_isp6s
+mainaf
+camera_eeprom
+camera_mem
+cam_qos
+camera_isp
+camera_dip_isp6s
+camera_rsc_isp60
+camera_fdvt_isp51
+
+# OPlus interfaces for the realme UI system
+oplus_afs_config
+horae_shell_temp

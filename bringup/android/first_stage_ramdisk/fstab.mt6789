@@ -1,0 +1,18 @@
+# LH7n 6.12 first Android start: system read-only, /data and /metadata in RAM
+system /system erofs ro wait,slotselect,logical,first_stage_mount
+system_ext /system_ext erofs ro wait,slotselect,logical,first_stage_mount
+vendor /vendor erofs ro wait,slotselect,logical,first_stage_mount
+product /product erofs ro wait,slotselect,logical,first_stage_mount
+vendor_dlkm /vendor_dlkm erofs ro wait,slotselect,logical,first_stage_mount
+odm_dlkm /odm_dlkm erofs ro wait,slotselect,logical,first_stage_mount
+/dev/block/loop14 /metadata ext4 noatime,nosuid,nodev wait,check,formattable,first_stage_mount
+/dev/block/loop15 /data ext4 noatime,nosuid,nodev wait,check,formattable,latemount
+/dev/block/loop13 /misc emmc defaults defaults
+/dev/block/loop12 /mnt/vendor/nvdata ext4 noatime,nosuid,nodev wait,check,formattable
+/dev/block/loop11 /mnt/vendor/nvcfg ext4 noatime,nosuid,nodev wait,check,formattable
+/dev/block/loop9 /mnt/vendor/protect_f ext4 noatime,nosuid,nodev wait,check,formattable
+/dev/block/loop8 /mnt/vendor/protect_s ext4 noatime,nosuid,nodev wait,check,formattable
+/dev/block/loop10 /nvram emmc defaults defaults
+/dev/block/loop7 /proinfo emmc defaults defaults
+/dev/block/loop6 /mnt/vendor/persist ext4 noatime,nosuid,nodev wait,check,formattable
+/devices/platform/soc/11240000.mmc* auto auto defaults voldmanaged=sdcard1:auto,encryptable=userdata

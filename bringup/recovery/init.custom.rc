@@ -1,0 +1,3 @@
+# LH7n 6.12 test: /mnt/vendor/persist stays unmounted
+on boot
+    mkdir /mnt/vendor/persist
