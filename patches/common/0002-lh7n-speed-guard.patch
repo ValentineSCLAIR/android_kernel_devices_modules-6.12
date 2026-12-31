@@ -1,0 +1,132 @@
+cpufreq: add the LH7n speed guard to the kernel image
+
+Stops the kernel when the GPU runs above 1100 MHz, CPU0-5 above 2000 MHz
+or CPU6-7 above 2200 MHz. The checks in the vendor modules stop earlier,
+but a module can be edited or replaced; this one cannot be unloaded.
+---
+diff --git a/drivers/cpufreq/Makefile b/drivers/cpufreq/Makefile
+index 894b10f..5fd8185 100644
+--- a/drivers/cpufreq/Makefile
++++ b/drivers/cpufreq/Makefile
+@@ -2,6 +2,9 @@
+ # CPUfreq core
+ obj-$(CONFIG_CPU_FREQ)			+= cpufreq.o freq_table.o
+ 
++# LH7n: stops the kernel above the speed limits
++obj-$(CONFIG_CPU_FREQ)			+= lh7n_speed_guard.o
++
+ # CPUfreq stats
+ obj-$(CONFIG_CPU_FREQ_STAT)             += cpufreq_stats.o
+ 
+diff --git a/drivers/cpufreq/lh7n_speed_guard.c b/drivers/cpufreq/lh7n_speed_guard.c
+new file mode 100644
+index 0000000..2ab4326
+--- /dev/null
++++ b/drivers/cpufreq/lh7n_speed_guard.c
+@@ -0,0 +1,106 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * Speed guard of the TECNO POVA 5 (LH7n, MT6789)
++ *
++ * Built into the kernel image on purpose: it does not depend on the vendor
++ * modules that set the speeds, so an edited or replaced module cannot switch
++ * it off. The limits are constants, there is no parameter for them.
++ *
++ * GPU: reads the clock from the PLL registers.
++ * CPU: checks every new cpufreq policy and the speed in use. The speeds come
++ * from the MCUPM firmware, the kernel only picks one of them.
++ */
++#include <linux/bits.h>
++#include <linux/cpufreq.h>
++#include <linux/delay.h>
++#include <linux/init.h>
++#include <linux/io.h>
++#include <linux/of.h>
++#include <linux/panic.h>
++#include <linux/workqueue.h>
++
++#define GPU_MAX_KHZ		1100000U
++#define CPU_LITTLE_MAX_KHZ	2000000U	/* CPU0-5 */
++#define CPU_BIG_MAX_KHZ		2200000U	/* CPU6-7 */
++#define CPU_FIRST_BIG		6
++
++#define APMIXED_BASE		0x1000c000
++#define APMIXED_SIZE		0xe00
++#define MFGPLL_CON0		0x268		/* bit 0: on */
++#define MFGPLL_CON1		0x26c		/* 21:0 multiplier, 26:24 divider */
++#define PLL_FIN_KHZ		26000
++
++#define GUARD_START		(30 * HZ)	/* the bootloader's clock is gone by then */
++#define GUARD_PERIOD		(HZ / 4)
++
++static void __iomem *apmixed __ro_after_init;
++static struct delayed_work guard_work;
++
++static unsigned int gpu_khz(void)
++{
++	u32 con1;
++
++	if (!(readl(apmixed + MFGPLL_CON0) & BIT(0)))
++		return 0;
++
++	con1 = readl(apmixed + MFGPLL_CON1);
++	return (((u64)(con1 & GENMASK(21, 0)) * PLL_FIN_KHZ) >> 14) >> ((con1 >> 24) & 7);
++}
++
++static void check_cpu(unsigned int cpu, unsigned int khz)
++{
++	unsigned int max = cpu < CPU_FIRST_BIG ? CPU_LITTLE_MAX_KHZ : CPU_BIG_MAX_KHZ;
++
++	if (khz > max)
++		panic("speed guard: CPU%u at %u kHz, limit %u kHz\n", cpu, khz, max);
++}
++
++static int guard_policy(struct notifier_block *nb, unsigned long event, void *data)
++{
++	struct cpufreq_policy *policy = data;
++
++	if (event == CPUFREQ_CREATE_POLICY)
++		check_cpu(cpumask_first(policy->related_cpus), policy->cpuinfo.max_freq);
++	return NOTIFY_OK;
++}
++
++static struct notifier_block guard_nb = {
++	.notifier_call = guard_policy,
++};
++
++static void guard_check(struct work_struct *work)
++{
++	unsigned int khz = gpu_khz();
++
++	/* Read again: a change of the clock takes two register writes */
++	if (khz > GPU_MAX_KHZ) {
++		udelay(100);
++		khz = gpu_khz();
++		if (khz > GPU_MAX_KHZ)
++			panic("speed guard: GPU at %u kHz, limit %u kHz\n", khz, GPU_MAX_KHZ);
++	}
++
++	check_cpu(0, cpufreq_quick_get(0));
++	check_cpu(CPU_FIRST_BIG, cpufreq_quick_get(CPU_FIRST_BIG));
++
++	/* Deferrable: does not wake a sleeping CPU, and nothing runs fast then */
++	queue_delayed_work(system_power_efficient_wq, &guard_work, GUARD_PERIOD);
++}
++
++static int __init guard_init(void)
++{
++	if (!of_machine_is_compatible("mediatek,MT6789"))
++		return 0;
++
++	apmixed = ioremap(APMIXED_BASE, APMIXED_SIZE);
++	if (!apmixed)
++		return -ENOMEM;
++
++	cpufreq_register_notifier(&guard_nb, CPUFREQ_POLICY_NOTIFIER);
++	INIT_DEFERRABLE_WORK(&guard_work, guard_check);
++	queue_delayed_work(system_power_efficient_wq, &guard_work, GUARD_START);
++	pr_info("speed guard: GPU %u, CPU %u/%u kHz\n",
++		GPU_MAX_KHZ, CPU_LITTLE_MAX_KHZ, CPU_BIG_MAX_KHZ);
++	return 0;
++}
++late_initcall(guard_init);
