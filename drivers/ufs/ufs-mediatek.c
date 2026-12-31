@@ -1717,6 +1717,13 @@ static int ufs_mtk_init(struct ufs_hba *hba)
 	}
 
 	host->hba = hba;
+
+	/*
+	 * Suspend takes this lock, but only the RPMB driver sets it up. Without
+	 * that driver it looked taken all the time and the phone never slept.
+	 */
+	if (!IS_ENABLED(CONFIG_MTK_RPMB))
+		sema_init(&host->rpmb_sem, 1);
 	ufshcd_set_variant(hba, host);
 
 	atag = (struct tag_ufs *)ufs_mtk_get_boot_property(dev->of_node,
