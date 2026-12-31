@@ -870,7 +870,8 @@ static int mt635x_auxadc_read_raw(struct iio_dev *indio_dev,
 	default:
 		return -EINVAL;
 	}
-	if (chan->channel == AUXADC_IMP)
+	/* iio_read_channel_processed() only accepts a single value */
+	if (chan->channel == AUXADC_IMP && mask == IIO_CHAN_INFO_RAW)
 		ret = IIO_VAL_INT_MULTIPLE;
 err:
 	return ret;
