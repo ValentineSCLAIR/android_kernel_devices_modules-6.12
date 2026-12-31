@@ -2410,6 +2410,32 @@ static const struct file_operations gimgsensor_file_operations = {
 #endif
 };
 
+/*
+ * The camera HAL reads the module name of the sensor here to find its night
+ * mode files, like libanc_hdr_adapter_hi5021q_17201826_back_g97.so. The vendor
+ * has none for the front camera.
+ */
+static ssize_t tran_imgsensor_info_show(struct device *dev,
+		struct device_attribute *attr, char *buf)
+{
+	struct IMGSENSOR_SENSOR *psensor =
+		imgsensor_sensor_get_inst(IMGSENSOR_SENSOR_IDX_MAIN);
+
+	if (!psensor || !psensor->inst.psensor_list ||
+	    psensor->inst.psensor_list->id != HI5021Q_SENSOR_ID)
+		return 0;
+	return sysfs_emit(buf, "BACK_CAMERA=hi5021q_17201826\n");
+}
+static DEVICE_ATTR_RO(tran_imgsensor_info);
+
+static struct attribute *tran_imgsensor_attrs[] = {
+	&dev_attr_tran_imgsensor_info.attr,
+	NULL,
+};
+ATTRIBUTE_GROUPS(tran_imgsensor);
+
+static struct device *tran_imgsensor_dev;
+
 static int imgsensor_probe(struct platform_device *pplatform_device)
 {
 	struct IMGSENSOR *pimgsensor = &gimgsensor;
@@ -2463,6 +2489,11 @@ static int imgsensor_probe(struct platform_device *pplatform_device)
 		return -ENODEV;
 	}
 
+	tran_imgsensor_dev = device_create_with_groups(pimgsensor->pclass, NULL,
+			MKDEV(0, 0), NULL, tran_imgsensor_groups, "tran_imgsensor");
+	if (IS_ERR(tran_imgsensor_dev))
+		tran_imgsensor_dev = NULL;
+
 	phw->common.pplatform_device = pplatform_device;
 
 	imgsensor_hw_init(phw);
@@ -2487,6 +2518,8 @@ static void imgsensor_remove(struct platform_device *pplatform_device)
 	cdev_del(pimgsensor->pcdev);
 	unregister_chrdev_region(pimgsensor->dev_no, 1);
 
+	if (tran_imgsensor_dev)
+		device_unregister(tran_imgsensor_dev);
 	device_destroy(pimgsensor->pclass, pimgsensor->dev_no);
 	class_destroy(pimgsensor->pclass);
 	imgsensor_proc_exit();
