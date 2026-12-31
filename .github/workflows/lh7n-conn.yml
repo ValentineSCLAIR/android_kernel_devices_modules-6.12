@@ -1,0 +1,47 @@
+name: LH7n Wi-Fi, Bluetooth and GPS compile check
+# Quick compile against the latest lh7n-ci kernel. The modules that go on the phone
+# come from the full build.
+on:
+  push:
+    branches: [lineage-23.2]
+    paths: ['.github/workflows/lh7n-conn.yml', '.github/lh7n-conn.sh']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lh7n-conn
+  cancel-in-progress: true
+env:
+  COMMON_URL: https://android.googlesource.com/kernel/common
+  COMMON_SHA: e7bfa0cef142bfc8d0d7da32134301e3d6f80098
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  conn:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: dm
+      - name: Tools
+        run: |
+          (sudo apt-get update -qq && sudo apt-get install -y -qq clang lld llvm ccache bc bison flex libelf-dev libssl-dev) &
+          (git init -q common && git -C common fetch -q --depth 1 "$COMMON_URL" "$COMMON_SHA" && git -C common checkout -q FETCH_HEAD) &
+          (mkdir -p kernel out && gh release download lh7n-ci -p lh7n-kernel.tar.gz && tar -xzf lh7n-kernel.tar.gz -C kernel) &
+          wait
+      - name: Prepare
+        run: |
+          echo "MK=make -C $PWD/common O=$PWD/out ARCH=arm64 LLVM=1 -j$(nproc)" >> $GITHUB_ENV
+          cp kernel/.config out/.config; cp kernel/Module.symvers out/
+          make -s -C common O=$PWD/out ARCH=arm64 LLVM=1 -j$(nproc) olddefconfig modules_prepare
+          [ -f kernel/device-modules.symvers ] && cp kernel/device-modules.symvers dm/Module.symvers || true
+      - name: Wi-Fi, Bluetooth and GPS
+        # Symbols of our own modules are unknown when the release has no symbol list
+        run: |
+          rc=0; bash dm/.github/lh7n-conn.sh KBUILD_MODPOST_WARN=1 || rc=$?
+          echo "== not exported by the kernel or our modules"
+          for m in kernel/modules/*.ko kernel/gki-modules/*.ko pkg/conn-modules/*.ko; do llvm-nm $m | grep -oE '__ksymtab_.*' | sed 's/__ksymtab_//'; done | sort -u > have
+          cut -f2 out/Module.symvers | sort -u >> have; sort -u -o have have
+          for m in pkg/conn-modules/*.ko; do echo "$(basename $m): $(llvm-nm -u $m | awk '{print $2}' | sort -u | comm -23 - have | tr '\n' ' ')"; done
+          exit $rc
