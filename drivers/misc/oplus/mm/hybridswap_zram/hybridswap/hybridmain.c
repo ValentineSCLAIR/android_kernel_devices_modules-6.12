@@ -399,13 +399,13 @@ static int force_shrink_batch(struct mem_cgroup * memcg,
 	int ret = 0;
 	gfp_t gfp_mask = GFP_KERNEL;
 	bool file = !(reclaim_options & MEMCG_RECLAIM_MAY_SWAP);
-	int mglru_anon_swappiness = MAX_SWAPPINESS + 1;
+	int anon_only = SWAPPINESS_ANON_ONLY;
 	unsigned int opts = reclaim_options | MEMCG_RECLAIM_PROACTIVE;
 	int *swappiness = NULL;
 
-	/* use lru_gen_enabled instead */
-	if (ezreclaimd_enable && !file)
-		swappiness = &mglru_anon_swappiness;
+	/* MGLRU does not call the tune_scan_type hook, so ask for it here */
+	if (!file)
+		swappiness = &anon_only;
 
 	while (*nr_reclaimed < nr_need_reclaim) {
 		unsigned long reclaimed;

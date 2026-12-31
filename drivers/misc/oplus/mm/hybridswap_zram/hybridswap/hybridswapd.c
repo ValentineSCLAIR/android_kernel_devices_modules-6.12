@@ -1430,6 +1430,8 @@ static unsigned long swapd_shrink_anon(pg_data_t *pgdat,
 	unsigned long reclaim_cycles;
 	bool exit = false;
 	unsigned long reclaim_size_per_cycle = PAGES_PER_1MB >> 1;
+	/* MGLRU does not call the tune_scan_type hook, so ask for it here */
+	int anon_only = SWAPPINESS_ANON_ONLY;
 
 	if (unlikely(total_can_reclaimed == 0))
 		goto out;
@@ -1459,7 +1461,7 @@ static unsigned long swapd_shrink_anon(pg_data_t *pgdat,
 									  memcg_to_reclaim,
 									  GFP_KERNEL,
 									  MEMCG_RECLAIM_MAY_SWAP | MEMCG_RECLAIM_PROACTIVE,
-									  NULL);
+									  &anon_only);
 			reclaim_memcg_cnt++;
 			hybs->can_reclaimed -= memcg_nr_reclaimed;
 			log_info("memcg %s reclaim %lu want %lu\n", hybs->name,
