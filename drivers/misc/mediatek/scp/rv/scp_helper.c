@@ -2407,7 +2407,9 @@ void scp_recovery_init(void)
 	/* init reset by cmd flag */
 	scp_reset_by_cmd = 0;
 
-	if (scp_region_info_copy.regdump_start && scp_region_info_copy.regdump_size) {
+	/* With secure dump the region is protected, the kernel must not map it */
+	if (!scpreg.secure_dump && scp_region_info_copy.regdump_start &&
+	    scp_region_info_copy.regdump_size) {
 		scp_regdump_virt = memremap(
 				scp_region_info_copy.regdump_start,
 				scp_region_info_copy.regdump_size, MEMREMAP_WC);
