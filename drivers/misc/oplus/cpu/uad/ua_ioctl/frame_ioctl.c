@@ -138,6 +138,9 @@ static long ofb_ioctl(struct file *file, unsigned int cmd, unsigned long arg)
 
 	switch (cmd) {
 	case CMD_ID_SET_FPS:
+		/* SurfaceFlinger sends 0 when the display is idle: keep the last rate. */
+		if (!data.vsyncNs)
+			break;
 		/* Any app can send this. Allow 1 to 1000 frames per second. */
 		if (data.vsyncNs < NSEC_PER_MSEC || data.vsyncNs > NSEC_PER_SEC)
 			return -EINVAL;

@@ -192,7 +192,14 @@ static long proc_async_ux_flag_ioctl(struct file *file, unsigned int cmd, unsign
 		return -ENOTTY;
 	if (copy_from_user(param, (void __user *)arg, sizeof(param)))
 		return -EFAULT;
-	if (param[0] <= 0 || param[1] < 0 || param[1] >= ASYNC_UX_ENABLE_MAX)
+	if (param[1] < 0 || param[1] >= ASYNC_UX_ENABLE_MAX)
+		return -EINVAL;
+	/* The framework passes -1 for the calling thread. */
+	if (param[0] == CURRENT_TASK_PID) {
+		set_task_async_ux_enable(CURRENT_TASK_PID, param[1]);
+		return 0;
+	}
+	if (param[0] <= 0)
 		return -EINVAL;
 
 	rcu_read_lock();
