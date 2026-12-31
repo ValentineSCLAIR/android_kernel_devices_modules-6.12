@@ -1,0 +1,137 @@
+name: LH7n full build
+on:
+  push:
+    branches: [lineage-23.2]
+    paths-ignore: ['bringup/**', '.github/workflows/lh7n-test-image.yml', '.github/workflows/lh7n-conn.yml', '.github/lh7n-conn.sh']
+  workflow_dispatch:
+permissions:
+  contents: write  # upload builds to the rolling lh7n-ci pre-release
+concurrency:
+  group: lh7n-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  # android16-6.12
+  COMMON_URL: https://android.googlesource.com/kernel/common
+  COMMON_SHA: e7bfa0cef142bfc8d0d7da32134301e3d6f80098
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  dt:
+    name: Device tree
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: arch/arm64/boot/dts/mediatek
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq device-tree-compiler
+      - name: Compile and merge
+        run: |
+          mkdir -p out && cd arch/arm64/boot/dts/mediatek
+          O=$GITHUB_WORKSPACE/out
+          dtc -q -I dts -O dtb -o $O/lh7n.dtb mt6789-lh7n_h894.dts
+          dtc -q -I dts -O dtb -o $O/lh7n.dtbo mt6789-lh7n_h894-overlay.dts
+          # What the bootloader does at boot
+          fdtoverlay -i $O/lh7n.dtb -o $O/lh7n-merged.dtb $O/lh7n.dtbo
+          ls -l $O
+      - name: Upload
+        run: |
+          gh release view lh7n-ci >/dev/null 2>&1 || gh release create lh7n-ci --prerelease --target $GITHUB_SHA --title 'LH7n CI build' --notes 'Latest CI output, untested' || true
+          tar -czf lh7n-dt.tar.gz -C out .
+          gh release upload lh7n-ci lh7n-dt.tar.gz --clobber
+
+  kernel:
+    name: Kernel and modules
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    env:
+      CCACHE_DIR: /home/runner/.ccache
+      CCACHE_MAXSIZE: 4G
+      CCACHE_COMPILERCHECK: content
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: dm
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq clang lld llvm ccache bc bison flex libelf-dev libssl-dev cpio
+          clang --version | head -1; nproc; free -g; df -h .
+      - uses: actions/cache/restore@v4
+        with:
+          path: /home/runner/.ccache
+          key: ccache-${{ github.run_id }}
+          restore-keys: ccache-
+      - name: Fetch kernel
+        run: |
+          git init -q common
+          git -C common fetch -q --depth 1 "$COMMON_URL" "$COMMON_SHA"
+          git -C common checkout -q FETCH_HEAD
+          for p in dm/patches/common/*.patch; do
+            echo "$p"; git -C common apply --verbose "$PWD/$p"
+            # Keeps "-dirty" out of the kernel's version
+            git -C common apply --numstat "$PWD/$p" | cut -f3 | xargs git -C common ls-files -- | xargs git -C common update-index --assume-unchanged
+          done
+      - name: Configure
+        run: |
+          echo "MK=make -C $PWD/common O=$PWD/out ARCH=arm64 LLVM=1 KBUILD_BUILD_USER=lh7n KBUILD_BUILD_HOST=ci -j$(nproc)" >> $GITHUB_ENV
+          make -s -C common O=$PWD/out ARCH=arm64 LLVM=1 gki_defconfig
+          # No debug info/BTF: it does not fit the runner's disk and memory
+          common/scripts/config --file out/.config -d DEBUG_INFO_DWARF5 -d DEBUG_INFO_BTF -e DEBUG_INFO_NONE
+          # Extra modules only, the kernel image stays GKI. USB_DUMMY_HCD is for the QEMU test
+          common/scripts/config --file out/.config -m NOP_USB_XCEIV -m SYSCON_REBOOT_MODE -m USB_DUMMY_HCD
+          # GKI leaves the Wi-Fi layer to the vendor; same settings as mgk_64_k612_defconfig
+          common/scripts/config --file out/.config -m CFG80211 -e NL80211_TESTMODE
+          common/scripts/config --file out/.config --set-str LOCALVERSION "-InverseCrown-4k"
+          make -s -C common O=$PWD/out ARCH=arm64 LLVM=1 olddefconfig
+          for c in NOP_USB_XCEIV SYSCON_REBOOT_MODE USB_DUMMY_HCD CFG80211; do grep -q "^CONFIG_$c=m" out/.config || { echo "$c is not a module"; exit 1; }; done
+          grep -E '^CONFIG_(RUST|CFI_CLANG|MODVERSIONS|MODULE_SIG[A-Z_]*|LTO[A-Z_]*|DEBUG_INFO[A-Z_0-9]*|TRIM_UNUSED_KSYMS|LOCALVERSION)=' out/.config || true
+      - name: Kernel image
+        run: |
+          set -o pipefail
+          $MK CC="ccache clang" Image Image.gz modules 2>&1 | tee kernel.log | grep -vE '^  (CC|AS|AR|LD|HOSTCC|GEN|UPD|SYSHDR|WRAP|CHK|CALL|OBJCOPY|CC \[M\]|LD \[M\]) ' || { grep -nE 'error:|Error [0-9]' kernel.log | head -40; exit 1; }
+          cat out/include/config/kernel.release
+      - name: Device modules
+        run: |
+          set +e
+          $MK CC="ccache clang" -k M=$PWD/dm modules > modules.log 2>&1
+          rc=$?
+          echo "make exit code $rc"
+          grep -E 'error:' modules.log | sort | uniq -c | sort -rn | head -60
+          echo "== hidden bugs (warnings)"; grep -E 'warning: .*(implicit-function-declaration|int-conversion)' modules.log | sed "s#$PWD/##g" | sort -u | head -150
+          echo "== undefined"; grep -E 'undefined!|modpost' modules.log | sort -u | head -80
+          echo "== failed objects"; grep -E '\*\*\* .*\.(o|ko)\]? Error' modules.log | sort -u | head -60
+          echo "built $(find dm -name '*.ko' | wc -l) of $(grep -cE '^\s*obj-m' dm/Kbuild) obj-m lines"
+          exit $rc
+      - name: Mali GPU driver
+        run: |
+          M=$PWD/dm/drivers/gpu/mediatek/mali_jm/drivers/gpu/arm/midgard
+          $MK CC="ccache clang" M=$M DEVICE_MODULES_PATH=$PWD/dm KBUILD_EXTRA_SYMBOLS=$PWD/dm/Module.symvers modules > mali.log 2>&1 || { grep -E 'error:|undefined!|\*\*\*' mali.log | sort -u | head -60; exit 1; }
+          ls -l $M/mali_kbase.ko
+      - name: Wi-Fi, Bluetooth and GPS drivers
+        # Not part of the phone image yet, so they must not hold back the rest
+        continue-on-error: true
+        run: bash dm/.github/lh7n-conn.sh
+      - name: Collect
+        if: always()
+        run: |
+          mkdir -p pkg/modules pkg/gki-modules
+          cp dm/Module.symvers pkg/device-modules.symvers 2>/dev/null || true
+          cp out/arch/arm64/boot/Image* out/.config out/Module.symvers kernel.log modules.log mali.log conn.log pkg/ 2>/dev/null || true
+          find dm -name '*.ko' -exec cp -t pkg/modules {} + 2>/dev/null || true
+          find out -name '*.ko' -exec cp -t pkg/gki-modules {} + 2>/dev/null || true
+          llvm-strip --strip-debug pkg/modules/*.ko 2>/dev/null || true
+          ccache -s | head -8
+      - name: Upload
+        if: ${{ !cancelled() }}
+        run: |
+          gh release view lh7n-ci >/dev/null 2>&1 || gh release create lh7n-ci --prerelease --target $GITHUB_SHA --title 'LH7n CI build' --notes 'Latest CI output, untested' || true
+          # Only a good build may replace the last good one
+          N=lh7n-kernel; [ "${{ job.status }}" = success ] || N=lh7n-kernel-failed
+          tar -czf $N.tar.gz -C pkg .
+          gh release upload lh7n-ci $N.tar.gz --clobber
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: /home/runner/.ccache
+          key: ccache-${{ github.run_id }}

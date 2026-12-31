@@ -1,0 +1,45 @@
+name: LH7n GPU compile check
+# Quick compile of the Mali driver against the latest lh7n-ci kernel. The module that
+# goes on the phone comes from the full build.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: lh7n-gpu
+  cancel-in-progress: true
+env:
+  COMMON_URL: https://android.googlesource.com/kernel/common
+  COMMON_SHA: e7bfa0cef142bfc8d0d7da32134301e3d6f80098
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+jobs:
+  mali:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: dm
+      - name: Tools
+        run: |
+          (sudo apt-get update -qq && sudo apt-get install -y -qq clang lld llvm bc bison flex libelf-dev libssl-dev) &
+          (git init -q common && git -C common fetch -q --depth 1 "$COMMON_URL" "$COMMON_SHA" && git -C common checkout -q FETCH_HEAD) &
+          (mkdir -p kernel out && gh release download lh7n-ci -p lh7n-kernel.tar.gz && tar -xzf lh7n-kernel.tar.gz -C kernel) &
+          wait
+      - name: Prepare
+        run: |
+          echo "MK=make -C $PWD/common O=$PWD/out ARCH=arm64 LLVM=1 -j$(nproc)" >> $GITHUB_ENV
+          cp kernel/.config out/.config; cp kernel/Module.symvers out/
+          make -s -C common O=$PWD/out ARCH=arm64 LLVM=1 -j$(nproc) olddefconfig modules_prepare
+      - name: Mali
+        run: |
+          set +e
+          $MK -k KBUILD_MODPOST_WARN=1 M=$PWD/dm/drivers/gpu/mediatek/mali_jm/drivers/gpu/arm/midgard DEVICE_MODULES_PATH=$PWD/dm modules > mali.log 2>&1
+          rc=$?; sed -i "s#$PWD/dm/drivers/gpu/mediatek/mali_jm/drivers/gpu/arm/midgard/##g; s#$PWD/##g" mali.log
+          echo "exit code $rc, objects $(grep -c '  CC \[M\]' mali.log)"
+          echo "== errors"; grep -E 'error:|No rule|\*\*\*' mali.log | sort -u | head -90
+          echo "== hidden bugs"; grep -E 'warning: .*(implicit-function|int-conversion|incompatible)' mali.log | sort -u | head -30
+          echo "== not in the kernel or GKI modules"; grep -oE '"[^"]+" \[.*undefined!' mali.log | cut -d'"' -f2 | sort -u | tr '\n' ' '
+          find dm -name 'mali_kbase.ko' -exec ls -l {} +
+          exit $rc
