@@ -109,6 +109,27 @@ static int dpmaif_smem_release_tx_buffer(unsigned int qno)
 	return rel_cnt;
 }
 
+/* What the modem had read last. After an assert this shows the bad packet. */
+static void dpmaif_smem_tx_dump(unsigned int qno)
+{
+	struct drb_queue_info *q = g_dpmaif_ctrl_v1_mt6789->smem_drb_qinfo[qno];
+	struct dpmaif_drb_pd *base = g_dpmaif_ctrl_v1_mt6789->smem_drb_qbase[qno];
+	unsigned int sz = g_smem_drb_qsize[qno], rd = q->rd, i, idx;
+	u32 *d;
+
+	if (rd >= sz || (!rd && !q->wr))
+		return;
+
+	CCCI_NORMAL_LOG(0, TAG, "txq%u stop: rel/rd/wr %u/%u/%u\n",
+			qno, q->rel, rd, q->wr);
+	for (i = 0; i < 16; i++) {
+		idx = (rd + sz - 8 + i) % sz;
+		d = (u32 *)&base[idx];
+		CCCI_NORMAL_LOG(0, TAG, "txq%u drb%u: %08x %08x\n",
+				qno, idx, d[0], d[1]);
+	}
+}
+
 void dpmaif_smem_tx_stop(void)
 {
 	int i;
@@ -118,6 +139,7 @@ void dpmaif_smem_tx_stop(void)
 	flush_delayed_work(&g_dpmaif_ctrl_v1_mt6789->smem_drb_work);
 
 	for (i = 0; i < DPMA_UL_QUEUE_NUM; i++) {
+		dpmaif_smem_tx_dump(i);
 		dpmaif_smem_release_tx_buffer(i);
 
 		g_dpmaif_ctrl_v1_mt6789->smem_drb_qinfo[i]->rel = 0;
@@ -274,6 +296,8 @@ static inline int dpmaif_set_skb_data_to_smem_drb(struct dpmaif_tx_queue *txq,
 	}
 
 	atomic_sub(send_cnt, &txq->txq_budget);
+	/* the modem may look at wr at any time: packet and drbs go first */
+	wmb();
 	drb_qinfo->wr = cur_idx;
 
 	/* 3.3 submit drb descriptor*/
