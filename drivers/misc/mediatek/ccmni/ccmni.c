@@ -1230,6 +1230,13 @@ static int ccmni_get_capability_from_dts_node(unsigned int hw_type)
 				pr_info("cannot find dpmaif-cap in dts node, fallback 0\n");
 				capability = 0;
 			}
+			/*
+			 * Kernel 5.10 device trees ask for scatter-gather. The
+			 * modem of the MT6789 crashes on packets in several
+			 * pieces, and the driver copies every packet anyway.
+			 */
+			if (!of_property_present(node, "mediatek,dpmaif-cap"))
+				capability &= ~MODEM_CAP_SGIO;
 			return capability;
 		}
 	}
