@@ -291,6 +291,14 @@ static bool select_charging_current_limit(struct mtk_charger *info,
 		}
 	}
 
+	/* LH7n: go down in steps with a warm battery, before charging stops */
+	if (info->battery_temp >= 46)
+		pdata->charging_current_limit =
+			min(pdata->charging_current_limit, 500000);
+	else if (info->battery_temp >= 43 || info->battery_temp < 15)
+		pdata->charging_current_limit =
+			min(pdata->charging_current_limit, 1000000);
+
 	sc_select_charging_current(info, pdata);
 
 	if (pdata->thermal_charging_current_limit != -1) {
