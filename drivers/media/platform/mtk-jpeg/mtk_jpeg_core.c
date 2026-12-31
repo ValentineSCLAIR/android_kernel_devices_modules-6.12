@@ -37,13 +37,6 @@
 
 #include <linux/dma-buf.h>
 
-#if !IS_ENABLED(CONFIG_MTK_TINYSYS_VCP_SUPPORT)
-/* Without a VCP the clock follows the vcore regulator. */
-#define MMDVFS_VER_V5	5
-static inline int mmdvfs_get_version(void) { return 0; }
-static inline int mtk_mmdvfs_enable_vcp(const bool enable, const u8 idx) { return 0; }
-#endif
-
 static struct mtk_jpeg_fmt mtk_jpeg_enc_formats[] = {
 	{
 		.fourcc		= V4L2_PIX_FMT_JPEG,
