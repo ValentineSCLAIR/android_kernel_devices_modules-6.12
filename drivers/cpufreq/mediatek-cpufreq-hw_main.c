@@ -40,6 +40,9 @@
 #define PER_CORE_OFF			0x1380
 #define PER_CORE_SIZE			0x20
 #define LKG_TBL_SIZE			0xC00
+/* Hard limits of this phone in kHz: any speed above them stops the kernel */
+#define CPU_HARD_MAX_LITTLE		2000000U /* CPU0-5 */
+#define CPU_HARD_MAX_BIG		2200000U /* CPU6-7 */
 #define LKG_PARA_VER_OFFSET		(LKG_TBL_SIZE - 0x4)
 
 enum {
@@ -58,6 +61,7 @@ struct cpufreq_mtk {
 	void __iomem *reg_bases[REG_ARRAY_SIZE];
 	int nr_opp;
 	unsigned int last_index;
+	unsigned int hard_max;
 	cpumask_t related_cpus;
 	long sb_ch;
 };
@@ -85,6 +89,17 @@ static unsigned int init_brake_policy0;
 static unsigned int init_brake_policy4;
 static unsigned int init_brake_policy7;
 static unsigned int pwr_tbl_ver;
+
+/*
+ * Overclock guard: stop before the speed reaches the hardware.
+ * The limits are constants on purpose, there is no switch for them.
+ */
+static void mtk_cpufreq_check_hard_max(const struct cpufreq_mtk *c, unsigned int freq)
+{
+	if (unlikely(freq > c->hard_max))
+		panic("CPU%u overclock blocked: %u kHz, limit %u kHz\n",
+			cpumask_first(&c->related_cpus), freq, c->hard_max);
+}
 
 static int look_up_cpu(struct device *cpu_dev)
 {
@@ -153,6 +168,8 @@ static int mtk_cpufreq_hw_target_index(struct cpufreq_policy *policy,
 {
 	struct cpufreq_mtk *c = policy->driver_data;
 
+	mtk_cpufreq_check_hard_max(c, policy->freq_table[index].frequency);
+
 	if (!freq_scaling_disabled) {
 		int target_freq = policy->freq_table[index].frequency;
 
@@ -204,6 +221,10 @@ static unsigned int mtk_cpufreq_hw_fast_switch(struct cpufreq_policy *policy,
 		index = policy->cached_resolved_idx;
 	else
 		index = cpufreq_table_find_index_dl(policy, target_freq, false);
+
+	mtk_cpufreq_check_hard_max(c, policy->freq_table[index].frequency);
+	if (fdvfs_enabled || !freq_scaling_disabled)
+		mtk_cpufreq_check_hard_max(c, target_freq);
 
 	if (fdvfs_enabled) {
 		if(c->sb_ch && c->sb_ch != -1)
@@ -380,6 +401,7 @@ static int mtk_cpu_create_freq_table(struct platform_device *pdev,
 		if (freq == prev_freq)
 			break;
 
+		mtk_cpufreq_check_hard_max(c, freq);
 		c->table[i].frequency = freq;
 
 		dev_dbg(dev, "index=%d freq=%d\n",
@@ -458,6 +480,9 @@ static int mtk_cpu_resources_init(struct platform_device *pdev,
 		return ret;
 	}
 
+	c->hard_max = cpumask_test_cpu(0, &c->related_cpus) ?
+			CPU_HARD_MAX_LITTLE : CPU_HARD_MAX_BIG;
+
 	ret = mtk_cpu_create_freq_table(pdev, c);
 	if (ret) {
 		dev_info(dev, "Domain-%d failed to create freq table\n", index);
@@ -500,6 +525,7 @@ static int mtk_per_core_cpu_resources_init(struct platform_device *pdev,
 		/* init all other member variables from master_c */
 		c->table = master_c->table;
 		c->nr_opp = master_c->nr_opp;
+		c->hard_max = master_c->hard_max;
 
 		for (i = REG_FREQ_LUT_TABLE; i < REG_ARRAY_SIZE; i++)
 			c->reg_bases[i] = master_c->reg_bases[i];

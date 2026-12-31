@@ -29,6 +29,8 @@
 /**************************************************
  * Clock Setting
  **************************************************/
+/* Hard limit of this phone: any request above it stops the kernel */
+#define GPU_HARD_MAX_FREQ               (1100000)       /* KHz */
 #define POSDIV_2_MAX_FREQ               (1900000)       /* KHz */
 #define POSDIV_2_MIN_FREQ               (750000)        /* KHz */
 #define POSDIV_4_MAX_FREQ               (950000)        /* KHz */

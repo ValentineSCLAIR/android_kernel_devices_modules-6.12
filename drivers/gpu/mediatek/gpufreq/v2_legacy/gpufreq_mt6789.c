@@ -952,10 +952,23 @@ int __gpufreq_fix_target_oppidx_stack(int oppidx)
 	return GPUFREQ_EINVAL;
 }
 
+/*
+ * Overclock guard: stop before voltage or frequency reach the hardware.
+ * The limit is a constant on purpose, there is no switch for it.
+ */
+static void __gpufreq_check_hard_max(unsigned int freq)
+{
+	if (unlikely(freq > GPU_HARD_MAX_FREQ))
+		panic("GPU overclock blocked: %u kHz requested, limit %u kHz\n",
+			freq, GPU_HARD_MAX_FREQ);
+}
+
 /* API: fix Freq and Volt of GPU via given Freq and Volt */
 int __gpufreq_fix_custom_freq_volt_gpu(unsigned int freq, unsigned int volt)
 {
 	int ret = GPUFREQ_SUCCESS;
+
+	__gpufreq_check_hard_max(freq);
 
 	ret = __gpufreq_power_control(GPU_PWR_ON);
 	if (unlikely(ret < 0)) {
@@ -1436,6 +1449,8 @@ static int __gpufreq_freq_scale_gpu(unsigned int freq_old, unsigned int freq_new
 	int ret = GPUFREQ_SUCCESS;
 
 	GPUFREQ_TRACE_START("freq_old=%d, freq_new=%d", freq_old, freq_new);
+
+	__gpufreq_check_hard_max(freq_new);
 
 	GPUFREQ_LOGD("begin to scale Fgpu: (%d->%d)", freq_old, freq_new);
 
@@ -3470,6 +3485,7 @@ static int __gpufreq_init_opp_table(struct platform_device *pdev)
 
 	for (i = 0; i < g_gpu.opp_num; i++) {
 		j = i + g_gpu.segment_upbound;
+		__gpufreq_check_hard_max(g_gpu.signed_table[j].freq);
 		g_gpu.working_table[i].freq = g_gpu.signed_table[j].freq;
 		g_gpu.working_table[i].volt = g_gpu.signed_table[j].volt;
 		g_gpu.working_table[i].vsram = g_gpu.signed_table[j].vsram;
