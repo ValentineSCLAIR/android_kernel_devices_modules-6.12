@@ -54,7 +54,8 @@ int global_sched_assist_scene;
 EXPORT_SYMBOL(global_sched_assist_scene);
 int global_silver_perf_core;
 EXPORT_SYMBOL(global_silver_perf_core);
-int global_lowend_plat_opt;
+/* The G99 has 6 small and 2 big CPUs: start UX tasks on the small ones */
+int global_lowend_plat_opt = 1;
 EXPORT_SYMBOL(global_lowend_plat_opt);
 int global_sched_group_enabled = 3;
 EXPORT_SYMBOL(global_sched_group_enabled);
