@@ -82,10 +82,14 @@ jobs:
           common/scripts/config --file out/.config -m NOP_USB_XCEIV -m SYSCON_REBOOT_MODE -m USB_DUMMY_HCD
           # GKI leaves the Wi-Fi layer to the vendor; same settings as mgk_64_k612_defconfig
           common/scripts/config --file out/.config -m CFG80211 -e NL80211_TESTMODE
+          # GKI has this through Rust. Without it, the first indirect call into a module
+          # built for GKI (KernelSU) is a CFI failure
+          common/scripts/config --file out/.config -e CFI_ICALL_NORMALIZE_INTEGERS
           common/scripts/config --file out/.config --set-str LOCALVERSION "-InverseCrown-4k"
           make -s -C common O=$PWD/out ARCH=arm64 LLVM=1 olddefconfig
           for c in NOP_USB_XCEIV SYSCON_REBOOT_MODE USB_DUMMY_HCD CFG80211; do grep -q "^CONFIG_$c=m" out/.config || { echo "$c is not a module"; exit 1; }; done
-          grep -E '^CONFIG_(RUST|CFI_CLANG|MODVERSIONS|MODULE_SIG[A-Z_]*|LTO[A-Z_]*|DEBUG_INFO[A-Z_0-9]*|TRIM_UNUSED_KSYMS|LOCALVERSION)=' out/.config || true
+          grep -q '^CONFIG_CFI_ICALL_NORMALIZE_INTEGERS=y' out/.config || { echo 'CFI type codes differ from GKI'; exit 1; }
+          grep -E '^CONFIG_(RUST|CFI_[A-Z_]*|MODVERSIONS|MODULE_SIG[A-Z_]*|LTO[A-Z_]*|DEBUG_INFO[A-Z_0-9]*|TRIM_UNUSED_KSYMS|LOCALVERSION)=' out/.config || true
       - name: Kernel image
         run: |
           set -o pipefail
