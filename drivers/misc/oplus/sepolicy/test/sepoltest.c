@@ -68,6 +68,20 @@ static void load_modules(void)
 	}
 }
 
+static int added(const char *what)
+{
+	char p[100], c[32] = "";
+	int fd;
+
+	snprintf(p, sizeof(p), "/sys/module/oplus_sepolicy/parameters/added_%s", what);
+	fd = open(p, O_RDONLY);
+	if (read(fd, c, sizeof(c) - 1) < 0)
+		bad++;
+	close(fd);
+	say("added %s: %s", what, c);
+	return atoi(c);
+}
+
 static void label(const char *p, const char *type)
 {
 	char l[128] = "", want[128], what[400];
@@ -122,19 +136,16 @@ int main(void)
 	while (fd >= 0 && (k = read(fd, policy + n, sizeof(policy) - n)) > 0)
 		n += k;
 	for (round = 0; round < 2; round++) {
-		char c[64] = "";
-
 		check(put("/sys/fs/selinux/load", policy, n), "policy loaded");
-		fd = open("/sys/module/oplus_sepolicy/parameters/added_rules", O_RDONLY);
-		if (read(fd, c, sizeof(c) - 1) < 0)
-			bad++;
-		close(fd);
-		/* hal_allocator_default is not in the test policy: 2 rules less */
-		check(atoi(c) == 11, c);
+		check(added("types") == 9, "all types");
+		check(added("rules") > 30, "rules");
 		label("/proc/version", "proc");
 		label("/proc/cpuinfo", "proc_cpuinfo");
-		label("/proc/devinfo/ufs", "proc_cpuinfo");
-		label("/proc/oplusVersion/prjName", "proc_cpuinfo");
+		label("/proc/devinfo/ufs", "proc_oplus_device");
+		label("/proc/oplusVersion/prjName", "proc_oplus_device");
+		label("/proc/oplus_hw_state", "proc_oplus_hw");
+		label("/proc/oplus_cpu/ua_ctrl", "proc_oplus_sched");
+		label("/proc/pwkMonitorParam", "proc_oplus_theia");
 		label(FB, "proc_frame_boost_ctrl");
 		label(UX, "proc_frame_boost_ctrl");
 		label("/sys/devices/virtual/oplus_chg", "sysfs_batteryinfo");
@@ -152,11 +163,23 @@ int main(void)
 		command("midasd", FB, 0, 0);
 		command("midasd", "/proc/devinfo/ufs", 0, 1);
 		command("untrusted_app", "/proc/version", 0, 0);
+		/* Rules that the new types got from the old label */
+		command("system_server", "/proc/version", 0, 1);
+		command("system_server", "/proc/oplus_hw_state", 0, 1);
+		command("untrusted_app", "/proc/oplus_hw_state", 0, 0);
+		command("untrusted_app", "/proc/devinfo/ufs", 0, 1);
+		/* Rules of their own */
+		command("system_server", "/proc/oplus_cpu/ua_ctrl", 0, 1);
+		command("untrusted_app", "/proc/oplus_cpu/ua_ctrl", 0, 0);
 		check(put("/sys/fs/selinux/enforce", "0", 1), "permissive");
 	}
 	fd = open("/sys/fs/selinux/policy", O_RDONLY);
 	k = read(fd, policy, sizeof(policy));
 	check(k > n, "policy can be read back and is larger");
+	/* The kernel checks all of it again, and finds the types already there */
+	check(put("/sys/fs/selinux/load", policy, k), "what was read back is a valid policy");
+	check(added("types") == 0, "no type twice");
+	label("/proc/oplus_hw_state", "proc_oplus_hw");
 	say("finished, bad %d", bad);
 	sync();
 	sleep(1);
