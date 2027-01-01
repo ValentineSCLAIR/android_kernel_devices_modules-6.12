@@ -8,6 +8,8 @@ BOOT is mkboot.py's image with the early modules, VENDOR_BOOT one with the
 recovery. In a normal start the bootloader only adds vendor_boot's platform
 ramdisk, not the recovery's, so the modules go into the first one. Makes
 OUT_DIR/vendor_boot.img, and boot.img + init_boot.img without any module.
+
+lh7n-permissive.ko only goes to the recovery: Android must run enforcing.
 """
 import os, struct, sys
 import lz4.block
@@ -53,6 +55,17 @@ def cpio(b):
         yield name, b[p:end]
         p = end
 
+def body(raw):
+    size, n = int(raw[54:62], 16), int(raw[94:102], 16)
+    start = (110 + n + 3) & ~3
+    return raw[start:start + size]
+
+def make(name, data):
+    n = name.encode() + b'\0'
+    b = b'070701' + b'%08X' * 13 % (900000 + len(n), 0o100644, 0, 0, 1, 0, len(data), 0, 0, 0, 0, len(n), 0) + n
+    b += bytes(-len(b) % 4) + data
+    return b + bytes(-len(b) % 4)
+
 TRAILER = b'070701' + b'%08X' * 13 % (0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 11, 0) + b'TRAILER!!!\0'
 TRAILER += bytes(-len(TRAILER) % 4)
 
@@ -69,6 +82,10 @@ for name, raw in cpio(unlz4(boot[start:start + rsize])):
         drivers.append((name, raw))
     if not mine or name == 'lh7n':
         rest.append((name, raw))
+PERMISSIVE, LIST = 'lh7n-permissive.ko', 'lib/modules/modules.load.recovery'
+permissive = [body(r) for n, r in drivers if n == 'lh7n/modules/' + PERMISSIVE]
+drivers = [(n, make(n, body(r).replace(PERMISSIVE.encode() + b'\n', b'')) if n == 'lh7n/modules.list' else r)
+           for n, r in drivers if n != 'lh7n/modules/' + PERMISSIVE]
 if any(n.endswith('.ko') for n, _ in rest):
     raise SystemExit('a module would stay in init_boot')
 
@@ -97,6 +114,10 @@ for e in entry:
 assert struct.unpack_from('<I', entry[0], 8)[0] == 1    # platform: loaded in every start
 old = [(n, r) for n, r in cpio(unlz4(part[0])) if not (n == 'lh7n' or n.startswith('lh7n/'))]
 part[0] = lz4l(b''.join(r for _, r in old + drivers) + TRAILER)
+if permissive:
+    assert struct.unpack_from('<I', entry[1], 8)[0] == 2    # recovery: only loaded in recovery mode
+    have, = [body(r) for n, r in cpio(unlz4(part[1])) if n == LIST]
+    part[1] += lz4l(make('lib/modules/' + PERMISSIVE, permissive[0]) + make(LIST, PERMISSIVE.encode() + b'\n' + have) + TRAILER)
 o = 0
 for e, p in zip(entry, part):
     struct.pack_into('<2I', e, 0, len(p), o)

@@ -110,7 +110,7 @@ jobs:
           echo 60 > fake/lh7n/android; printf new-copy > fake/lh7n/thermal_core
           # Hardware that QEMU lacks and that only costs time
           export SKIP_MODULES='mtk_lpm_plat_v1 mcDrvModule ccci_util_lib ccci_auxadc rps_perf ccmni mtk_mdpm ccci_md_all ccci_ccif ccci_dpmaif btif_drv wmt_drv wmt_chrdev_wifi wlan_drv_gen4m_6789 bt_drv_connac1x gps_drv_stp gps_pwr snd_soc_fs1599 mtk_sp_spk_amp snd_soc_mt6366 mt6358_accdet snd_soc_mtk_common snd_soc_mt6789_afe mt6789_mt6366 tran_fp'
-          T='lh7n_permissive lh7n_guard virtio_pci virtio_blk dummy_hcd cdc_acm'
+          T='lh7n_guard virtio_pci virtio_blk dummy_hcd cdc_acm'
           S1='oplus_hw_state oplus_chg_shell'
           S2="$S1 oplus_bsp_sched_assist oplus_bsp_schedinfo oplus_bsp_frame_boost oplus_bsp_task_cpustats oplus_bsp_game_opt oplus_bsp_cpufreq_health ua_cpu_ioctl oplus_binder_strategy oplus_lh7n_info oplus_load_info"
           run() {
@@ -151,8 +151,8 @@ jobs:
             mkdir -p daily/lh7n; echo 0 > daily/lh7n/android
             # recov: the same kind of image in recovery mode, with the recovery's files
             mkdir -p recov/lh7n recov/system/bin recov/lib/modules; echo 0 > recov/lh7n/android; touch recov/lh7n/expect-recovery recov/system/bin/recovery
-            cp $(find kernel -name zram.ko | head -1) $(find kernel -name zsmalloc.ko | head -1) recov/lib/modules/
-            printf 'system_heap.ko\nzsmalloc.ko\nmissing.ko\nzram.ko\n' > recov/lib/modules/modules.load.recovery
+            cp $(find kernel -name zram.ko | head -1) $(find kernel -name zsmalloc.ko | head -1) $(find ko kernel -name lh7n-permissive.ko | head -1) recov/lib/modules/
+            printf 'lh7n-permissive.ko\nsystem_heap.ko\nzsmalloc.ko\nmissing.ko\nzram.ko\n' > recov/lib/modules/modules.load.recovery
             (SKIP_MODULES="$SKIP_MODULES zram"; MODE=; run recov "$S1" ,recov) &
             L='basic sched daily recov'; run basic "$S1" & run sched "$S2" & run daily "$S1" ,daily & wait
             grep -aE 'RECOVERY|lib/modules/|FAKE' recov.log | cut -c1-150; grep -aq 'RECOVERY starting, more modules: ok 2 failed 1' recov.log
@@ -193,7 +193,7 @@ jobs:
           sha256sum f1.img f2.img > f.sum
           export SKIP_MODULES='mtk_lpm_plat_v1 mcDrvModule ccci_util_lib ccci_auxadc rps_perf ccmni mtk_mdpm ccci_md_all ccci_ccif ccci_dpmaif btif_drv wmt_drv wmt_chrdev_wifi wlan_drv_gen4m_6789 bt_drv_connac1x gps_drv_stp gps_pwr snd_soc_fs1599 mtk_sp_spk_amp snd_soc_mt6366 mt6358_accdet snd_soc_mtk_common snd_soc_mt6789_afe mt6789_mt6366 tran_fp zram'
           for i in f1 f2; do
-            SPLIT=1 DLKM=vendor_dlkm.img TREES=dm/bringup/android,$i EXTRA_MODULES='lh7n_permissive lh7n_guard virtio_pci virtio_blk dummy_hcd cdc_acm oplus_hw_state oplus_chg_shell oplus_sepolicy' python3 dm/bringup/mkboot.py out/init kernel/Image.gz ko,kernel/modules,kernel/gki-modules,kernel/conn-modules q-$i
+            SPLIT=1 DLKM=vendor_dlkm.img TREES=dm/bringup/android,$i EXTRA_MODULES='lh7n_guard virtio_pci virtio_blk dummy_hcd cdc_acm oplus_hw_state oplus_chg_shell oplus_sepolicy' python3 dm/bringup/mkboot.py out/init kernel/Image.gz ko,kernel/modules,kernel/gki-modules,kernel/conn-modules q-$i
             timeout 300 qemu-system-aarch64 -M virt,gic-version=3 -cpu cortex-a76 -smp 2 -m 2048 \
               -nographic -no-reboot -net none -drive file=$i.img,format=raw,if=none,id=d -device virtio-blk-pci,drive=d -kernel kernel/Image -initrd q-$i/ramdisk.lz4 \
               -append "console=ttyAMA0 loglevel=7 panic=-1 androidboot.force_normal_boot=1 lh7n.map" < /dev/null > $i.log 2>&1 &

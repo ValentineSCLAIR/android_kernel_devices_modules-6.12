@@ -401,6 +401,7 @@ static void own_recovery_test(void)
 	struct stat s;
 
 	check("recovery's modules loaded", !access("/sys/module/zram", F_OK));
+	check("recovery is permissive", !access("/sys/module/lh7n_permissive", F_OK));
 	check("module list is empty", !stat("/lib/modules/modules.load.recovery", &s) && !s.st_size);
 	check("no write guard", access("/sys/module/lh7n_guard", F_OK));
 	check("misc is writable", direct_write("vda2") == 1);
@@ -516,7 +517,7 @@ int main(void)
 	fd = open("/sys/fs/selinux/enforce", O_RDWR);
 	check("enforcing request accepted", fd >= 0 && write(fd, "1", 1) == 1);
 	n = fd < 0 ? -1 : (int)pread(fd, b, 1, 0);
-	check("still permissive", n == 1 && b[0] == '0');
+	check("enforcing", n == 1 && b[0] == '1');
 	if (daily)
 		daily_usb_test();
 	else
