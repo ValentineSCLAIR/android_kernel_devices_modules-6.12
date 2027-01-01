@@ -22,6 +22,7 @@
 #include "security.h"
 #include "ss/policydb.h"
 #include "ss/services.h"
+#include "ss/sidtab.h"
 
 struct new_type {
 	const char *name;
@@ -195,6 +196,7 @@ static struct avtab_node *(*add_node)(struct avtab *h, const struct avtab_key *k
 				      const struct avtab_datum *datum);
 static int (*copy_bits)(struct ebitmap *dst, const struct ebitmap *src);
 static int (*set_bit_in)(struct ebitmap *e, u32 bit, int value);
+static struct sidtab_entry *(*find_entry)(struct sidtab *s, u32 sid);
 static int (*insert_symbol)(struct symtab *s, char *name, void *datum);
 static const struct selinux_policy *done;
 static u32 done_load;
@@ -395,6 +397,57 @@ static __nocfi bool add_rule(struct policydb *p, const struct rule *r)
 	return true;
 }
 
+/*
+ * When the policy is loaded again, files keep their old label as text, because
+ * the new policy does not know our types yet. Turn that into a label again.
+ */
+static __nocfi void restore_labels(struct selinux_policy *policy)
+{
+	struct policydb *p = &policy->policydb;
+	u32 sid, last = SECINITSID_NUM + READ_ONCE(policy->sidtab->count);
+	struct genfs *g;
+	int i;
+
+	for (g = p->genfs; g && strcmp(g->fstype, "proc"); g = g->next)
+		;
+	if (!g || !g->head || g->head->context[0].range.level[0].cat.node ||
+	    g->head->context[0].range.level[1].cat.node)
+		return;
+
+	for (sid = SECINITSID_NUM + 1; sid <= last; sid++) {
+		struct context *c = &find_entry(policy->sidtab, sid)->context;
+		char text[64];
+
+		if (!c->len || !c->str)
+			continue;
+		for (i = 0; i < ARRAY_SIZE(types); i++) {
+			snprintf(text, sizeof(text), ":object_r:%s:", types[i].name);
+			if (!strstr(c->str, text))
+				continue;
+			c->type = type_value(p, types[i].name);
+			if (!c->type)
+				break;
+			c->user = g->head->context[0].user;
+			c->role = g->head->context[0].role;
+			c->range = g->head->context[0].range;
+			/* From here on it counts as a label and not as text */
+			smp_store_release(&c->len, 0);
+			break;
+		}
+	}
+
+	/* Nobody reads the text any more. Left there, the next load would use it */
+	synchronize_rcu();
+	for (sid = SECINITSID_NUM + 1; sid <= last; sid++) {
+		struct context *c = &find_entry(policy->sidtab, sid)->context;
+
+		if (!c->len && c->str) {
+			kfree(c->str);
+			c->str = NULL;
+		}
+	}
+}
+
 /* Decisions made between the load and our rules may be remembered */
 static __nocfi void forget(struct work_struct *work)
 {
@@ -429,6 +482,7 @@ static void extend_policy(void)
 		else
 			pr_info("no rule for %s on %s\n", rules[i].source, rules[i].target);
 	}
+	restore_labels(policy);
 	/* Room for them when someone reads /sys/fs/selinux/policy */
 	p->len += SZ_32K;
 	pr_info("%d types, %d labels, %d rules\n", added_types, added_labels, added_rules);
@@ -463,8 +517,9 @@ static __nocfi int find_symbols(void)
 	copy_bits = (void *)lookup("ebitmap_cpy");
 	set_bit_in = (void *)lookup("ebitmap_set_bit");
 	insert_symbol = (void *)lookup("symtab_insert");
+	find_entry = (void *)lookup("sidtab_search_entry_force");
 	return state && reset_avc && find_symbol && find_node && add_node &&
-	       copy_bits && set_bit_in && insert_symbol ? 0 : -ENOENT;
+	       copy_bits && set_bit_in && insert_symbol && find_entry ? 0 : -ENOENT;
 }
 
 static int __init oplus_sepolicy_init(void)

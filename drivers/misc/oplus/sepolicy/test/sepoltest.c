@@ -135,7 +135,7 @@ int main(void)
 	fd = open("/lh7n/policy", O_RDONLY);
 	while (fd >= 0 && (k = read(fd, policy + n, sizeof(policy) - n)) > 0)
 		n += k;
-	for (round = 0; round < 2; round++) {
+	for (round = 0; round < 3; round++) {
 		check(put("/sys/fs/selinux/load", policy, n), "policy loaded");
 		check(added("types") == 9, "all types");
 		check(added("rules") > 30, "rules");
