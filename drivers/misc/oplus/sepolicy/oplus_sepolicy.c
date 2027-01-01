@@ -103,7 +103,6 @@ struct rule {
 #define SEARCH(s, t) { s, t, "dir", { "search" } }
 #define READ_FILE(s, t) { s, t, "file", { "open", "read", "getattr", "map" } }
 #define USE_FILE(s, t) { s, t, "file", { "open", "read", "write", "getattr" } }
-#define CALL(s, t) { s, t, "binder", { "call", "transfer" } }
 /* What the ROM lets its other apps do */
 #define BOOST_APP(s) \
 	SEARCH(s, "proc_frame_boost_ctrl"), USE_FILE(s, "proc_frame_boost_ctrl"), \
@@ -131,11 +130,6 @@ static const struct rule rules[] = {
 	BOOST_APP("priv_app_36"),
 	BOOST_APP("radio"),
 
-	/* Files of the ROM's own partitions that a port leaves with this label */
-	READ_FILE("appdomain", "apex_mnt_dir"),
-	READ_FILE("system_server", "apex_mnt_dir"),
-	READ_FILE("zygote", "apex_mnt_dir"),
-
 	/* The OPlus services of a port all run in this domain */
 	SEARCH("hal_allocator_default", "oplus_healthinfo_proc"),
 	USE_FILE("hal_allocator_default", "oplus_healthinfo_proc"),
@@ -148,9 +142,7 @@ static const struct rule rules[] = {
 	USE_FILE("hal_allocator_default", "proc_oplus_touch"),
 	SEARCH("hal_allocator_default", "proc_devinfo_file"),
 	READ_FILE("hal_allocator_default", "proc_devinfo_file"),
-	READ_FILE("hal_allocator_default", "proc_slabinfo"),
 	READ_FILE("hal_allocator_default", "proc_uid_cputime_showstat"),
-	READ_FILE("hal_allocator_default", "proc_vmallocinfo"),
 	SEARCH("hal_allocator_default", "sysfs_batteryinfo"),
 	READ_FILE("hal_allocator_default", "sysfs_batteryinfo"),
 	SEARCH("hal_allocator_default", "sysfs_therm"),
@@ -159,16 +151,6 @@ static const struct rule rules[] = {
 	READ_FILE("hal_allocator_default", "sysfs_pump_express"),
 	READ_FILE("hal_allocator_default", "sysfs_vbus"),
 	USE_FILE("hal_allocator_default", "sysfs_aichg_file"),
-	SEARCH("hal_allocator_default", "trans_sched_data_file"),
-	{ "hal_allocator_default", "vendor_data_file", "dir",
-	  { "search", "write", "add_name", "remove_name", "setattr" } },
-	{ "hal_allocator_default", "vendor_data_file", "file",
-	  { "create", "open", "write", "rename", "unlink", "setattr" } },
-	READ_FILE("hal_allocator_default", "vendor_data_file"),
-	CALL("horae", "hal_allocator_default"),
-	CALL("midasd", "hal_allocator_default"),
-	CALL("oiface", "hal_allocator_default"),
-	CALL("stats", "hal_allocator_default"),
 
 	/* Heat and battery */
 	SEARCH("horae", "sysfs_therm"),
@@ -203,30 +185,6 @@ static const struct rule rules[] = {
 	READ_FILE("midasd", "proc_oplus_stats"),
 	SEARCH("midasd", "sysfs_oplus_cpu_health"),
 	READ_FILE("midasd", "sysfs_oplus_cpu_health"),
-
-	/* The sound service looks up which app plays */
-	SEARCH("audioserver", "mediaserver"),
-	READ_FILE("audioserver", "mediaserver"),
-	SEARCH("audioserver", "appdomain"),
-	READ_FILE("audioserver", "appdomain"),
-	/* The display service of the port watches the brightness */
-	{ "mtk_hal_light", "mtk_hal_light", "capability", { "sys_ptrace" } },
-	SEARCH("mtk_hal_light", "system_server"),
-	READ_FILE("mtk_hal_light", "system_server"),
-	CALL("mtk_hal_camera", "hal_camera_default"),
-	READ_FILE("mtk_hal_camera", "system_prop"),
-
-	/* Modem */
-	READ_FILE("bip", "net_dns_prop"),
-	{ "init", "socket_device", "sock_file", { "create", "setattr", "unlink" } },
-	{ "vendor_init", "mtk_radio_device", "lnk_file", { "unlink" } },
-
-	/* The start helper of this kernel: USB state, fstab and thermal_core copies */
-	SEARCH("kernel", "configfs"),
-	READ_FILE("kernel", "configfs"),
-	{ "kernel", "tmpfs", "file", { "getattr", "relabelfrom" } },
-	{ "kernel", "thermal_core_exec", "file", { "getattr", "relabelto" } },
-	READ_FILE("ccci_mdinit", "tmpfs"),
 };
 
 static struct selinux_state *state;
