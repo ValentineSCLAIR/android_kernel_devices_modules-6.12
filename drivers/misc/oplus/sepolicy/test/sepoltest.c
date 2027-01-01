@@ -2,6 +2,7 @@
 /* Runs as init in QEMU: do oplus_sepolicy's labels and rules work, and no more? */
 #include <errno.h>
 #include <fcntl.h>
+#include <signal.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -9,6 +10,7 @@
 #include <sys/ioctl.h>
 #include <sys/mount.h>
 #include <sys/reboot.h>
+#include <sys/resource.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
 #include <sys/sysmacros.h>
@@ -119,6 +121,59 @@ static void command(const char *domain, const char *file, unsigned int cmd, int 
 	check(WIFEXITED(st) && WEXITSTATUS(st) == want, what);
 }
 
+static int become(const char *context)
+{
+	return put("/proc/thread-self/attr/current", context, strlen(context));
+}
+
+/* May this service change the priority of an app, which has a level of its own? */
+static void priority(const char *domain, int want)
+{
+	char l[128], what[200];
+	int st, ready[2];
+	pid_t app;
+
+	if (pipe(ready))
+		bad++;
+	app = fork();
+	if (!app) {
+		if (become("u:r:untrusted_app_32:s0:c0") && write(ready[1], "x", 1) == 1)
+			pause();
+		_exit(1);
+	}
+	close(ready[1]);
+	st = read(ready[0], l, 1);
+	close(ready[0]);
+	check(st == 1, "app with a level");
+	if (!fork()) {
+		snprintf(l, sizeof(l), "u:r:%s:s0", domain);
+		if (!become(l))
+			_exit(3);
+		_exit(setpriority(PRIO_PROCESS, app, 5) ? (errno == EACCES ? 0 : 4) : 1);
+	}
+	wait(&st);
+	snprintf(what, sizeof(what), "%s app priority (0x%x)", domain, st);
+	check(WIFEXITED(st) && WEXITSTATUS(st) == want, what);
+	kill(app, SIGKILL);
+	wait(&st);
+}
+
+/* A writer whose level differs from the file's */
+static void other_level(const char *file, int want)
+{
+	char what[200];
+	int st;
+
+	if (!fork()) {
+		if (!become("u:r:system_server:s0:c0"))
+			_exit(3);
+		_exit(open(file, O_WRONLY) < 0 ? (errno == EACCES ? 0 : 4) : 1);
+	}
+	wait(&st);
+	snprintf(what, sizeof(what), "write %s from another level (0x%x)", file, st);
+	check(WIFEXITED(st) && WEXITSTATUS(st) == want, what);
+}
+
 int main(void)
 {
 	static char policy[1 << 20];
@@ -178,6 +233,10 @@ int main(void)
 		command("system_server", "/proc/sys/fbg/frame_boost_enabled", 0, 1);
 		command("untrusted_app", "/proc/sys/fbg/frame_boost_enabled", 0, 0);
 		command("hal_allocator_default", "/proc/version", 0, 0);
+		/* Levels: both services have a rule, and only the first is trusted */
+		priority("hal_allocator_default", 1);
+		priority("midasd", 0);
+		other_level("/proc/oplus_cpu/ua_ctrl", 1);
 		check(put("/sys/fs/selinux/enforce", "0", 1), "permissive");
 	}
 	fd = open("/sys/fs/selinux/policy", O_RDONLY);

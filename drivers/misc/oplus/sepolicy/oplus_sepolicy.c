@@ -48,6 +48,12 @@ static const struct new_type types[] = {
 	{ "sysfs_oplus_cpu_health", "sysfs" },
 };
 
+/*
+ * The levels keep services and apps apart, apart from rules. The game service has to
+ * reach the threads of a game all the same.
+ */
+#define TRUSTED_SERVICE "hal_allocator_default"
+
 struct label {
 	const char *fs;
 	const char *path;
@@ -92,8 +98,11 @@ static const struct label labels[] = {
 	{ "sysfs", "/devices/platform/charger/ADC_Charging_Current", "sysfs_vbus" },
 	{ "sysfs", "/devices/platform/charger/Charging_mode", "sysfs_vbus" },
 	{ "sysfs", "/devices/platform/charger/sc_tuisoc", "sysfs_batteryinfo" },
+	{ "sysfs", "/devices/platform/charger/Rust_detect", "sysfs_batteryinfo" },
 	{ "sysfs", "/devices/platform/1a000000.camisp_legacy/wakeup", "sysfs_wakeup" },
 	{ "sysfs", "/devices/platform/soc/11017000.i2c/i2c-5/5-0053/wakeup", "sysfs_wakeup" },
+	{ "sysfs", "/devices/platform/soc/10026000.pwrap/10026000.pwrap:mt6366/mt6358-rtc/wakeup", "sysfs_wakeup" },
+	{ "sysfs", "/devices/platform/soc/11270000.ufshci/device_descriptor/specification_version", "sysfs_devices_block" },
 	{ "sysfs", "/power/pm_freeze_timeout", "sysfs_power" },
 };
 
@@ -184,7 +193,7 @@ static const struct rule rules[] = {
 	READ_FILE("hal_allocator_default", "proc_devinfo_file"),
 	READ_FILE("hal_allocator_default", "proc_uid_cputime_showstat"),
 	SEARCH("hal_allocator_default", "sysfs_batteryinfo"),
-	READ_FILE("hal_allocator_default", "sysfs_batteryinfo"),
+	USE_FILE("hal_allocator_default", "sysfs_batteryinfo"),
 	SEARCH("hal_allocator_default", "sysfs_therm"),
 	READ_FILE("hal_allocator_default", "sysfs_therm"),
 	READ_FILE("hal_allocator_default", "sysfs_fs_chg_file"),
@@ -229,18 +238,27 @@ static const struct rule rules[] = {
 	{ "system_server", "proc_oplus_afs", "file", { "ioctl" }, 0x7101, 0x7102 },
 	SEARCH("oiface", "proc_oplus_game"),
 	USE_FILE("oiface", "proc_oplus_game"),
+	SEARCH("oiface", "sysfs_batteryinfo"),
+	READ_FILE("oiface", "sysfs_batteryinfo"),
+	READ_FILE("oiface", "sysfs_chipid"),
+	/* The game service puts the important threads of a game first */
+	{ "hal_allocator_default", "untrusted_app_all", "process", { "setsched" } },
 	SEARCH("surfaceflinger", "proc_oplus_game"),
 	USE_FILE("surfaceflinger", "proc_oplus_game"),
 	SEARCH("midasd", "proc_oplus_stats"),
 	READ_FILE("midasd", "proc_oplus_stats"),
 	SEARCH("midasd", "sysfs_oplus_cpu_health"),
 	READ_FILE("midasd", "sysfs_oplus_cpu_health"),
+	SEARCH("midasd", "proc_devinfo_file"),
+	READ_FILE("midasd", "proc_devinfo_file"),
+	READ_FILE("midasd", "sysfs_chipid"),
 
 	/* Other files of this kernel */
 	SEARCH("mtk_hal_audio", "sysfs_therm"),
 	READ_FILE("mtk_hal_audio", "sysfs_therm"),
 	USE_FILE("mtk_hal_power", "proc_watermark_scale_factor"),
 	READ_FILE("system_server", "sysfs_vibrator"),
+	READ_FILE("system_server", "sysfs_devices_block"),
 	{ "mnld", "sysfs_backlight_file", "file", { "open", "read", "getattr", "watch" } },
 	SEARCH("system_app", "sysfs_net"),
 	READ_FILE("system_app", "sysfs_net"),
@@ -269,6 +287,7 @@ static const struct rule rules[] = {
 	USE_LOOP("fsck"),
 	USE_LOOP("hal_bootctl_default"),
 	USE_LOOP("init"),
+	{ "init", "loop_device", "blk_file", { "ioctl" }, 0x4c00, 0x4c0a },
 	USE_LOOP("kcmdlinectrl"),
 	USE_LOOP("misctrl"),
 	USE_LOOP("nvram_daemon"),
@@ -287,14 +306,17 @@ static struct avtab_node *(*add_node)(struct avtab *h, const struct avtab_key *k
 static int (*copy_bits)(struct ebitmap *dst, const struct ebitmap *src);
 static int (*set_bit_in)(struct ebitmap *e, u32 bit, int value);
 static struct sidtab_entry *(*find_entry)(struct sidtab *s, u32 sid);
+static void (*destroy_bits)(struct ebitmap *e);
+static int (*get_bit_in)(const struct ebitmap *e, u32 bit);
 static int (*insert_symbol)(struct symtab *s, char *name, void *datum);
 static const struct selinux_policy *done;
 static u32 done_load;
 
-static int added_types, added_labels, added_rules;
+static int added_types, added_labels, added_rules, added_trusted;
 module_param(added_types, int, 0444);
 module_param(added_labels, int, 0444);
 module_param(added_rules, int, 0444);
+module_param(added_trusted, int, 0444);
 
 static __nocfi u32 type_value(struct policydb *p, const char *name)
 {
@@ -399,6 +421,75 @@ static __nocfi void add_types(struct policydb *p)
 		else
 			pr_err("not all rules for %s\n", types[i].name);
 	}
+}
+
+/*
+ * The checks of the levels do not look up who has an attribute. Each has its own list
+ * of types, so that a type has to be put in where the attribute is named.
+ */
+static __nocfi void trust(struct policydb *p)
+{
+	struct { u32 type, attribute; } who[ARRAY_SIZE(types) + 1];
+	struct ebitmap *old;
+	struct constraint_node *c;
+	struct constraint_expr *e;
+	int i, k, num = 0, used = 0, max = 4096;
+
+	for (i = 0; i <= ARRAY_SIZE(types); i++) {
+		bool service = i == ARRAY_SIZE(types);
+		const char *attribute = service ? "mlstrustedsubject" : types[i].attribute;
+
+		if (!attribute)
+			continue;
+		who[num].type = type_value(p, service ? TRUSTED_SERVICE : types[i].name);
+		who[num].attribute = type_value(p, attribute);
+		if (who[num].type && who[num].attribute)
+			num++;
+	}
+	old = kvcalloc(max, sizeof(*old), GFP_KERNEL);
+	if (!old)
+		return;
+
+	for (i = 0; i < p->p_classes.nprim; i++) {
+		if (!p->class_val_to_struct[i])
+			continue;
+		for (c = p->class_val_to_struct[i]->constraints; c; c = c->next) {
+			for (e = c->expr; e; e = e->next) {
+				struct ebitmap new = {};
+				bool changed = false;
+
+				if (e->expr_type != CEXPR_NAMES || !(e->attr & CEXPR_TYPE) ||
+				    !e->type_names || used == max)
+					continue;
+				for (k = 0; k < num; k++) {
+					if (!get_bit_in(&e->type_names->types, who[k].attribute - 1) ||
+					    get_bit_in(&e->names, who[k].type - 1))
+						continue;
+					if ((!changed && copy_bits(&new, &e->names)) ||
+					    set_bit_in(&new, who[k].type - 1, 1)) {
+						destroy_bits(&new);
+						changed = false;
+						break;
+					}
+					changed = true;
+				}
+				if (!changed)
+					continue;
+				/* A reader may see the new list with the old end: harmless */
+				old[used++] = e->names;
+				smp_store_release(&e->names.node, new.node);
+				smp_store_release(&e->names.highbit, new.highbit);
+				p->len += 64;
+				added_trusted++;
+			}
+		}
+	}
+	if (used == max)
+		pr_err("more level checks than expected\n");
+	synchronize_rcu();
+	for (i = 0; i < used; i++)
+		destroy_bits(&old[i]);
+	kvfree(old);
 }
 
 static bool add_label(struct policydb *p, const struct label *l)
@@ -558,8 +649,9 @@ static void extend_policy(void)
 	done = policy;
 	done_load = policy->latest_granting;
 	p = &policy->policydb;
-	added_types = added_labels = added_rules = 0;
+	added_types = added_labels = added_rules = added_trusted = 0;
 	add_types(p);
+	trust(p);
 	for (i = 0; i < ARRAY_SIZE(labels); i++) {
 		if (add_label(p, &labels[i]))
 			added_labels++;
@@ -575,7 +667,8 @@ static void extend_policy(void)
 	restore_labels(policy);
 	/* Room for them when someone reads /sys/fs/selinux/policy */
 	p->len += SZ_32K;
-	pr_info("%d types, %d labels, %d rules\n", added_types, added_labels, added_rules);
+	pr_info("%d types, %d labels, %d rules, %d level checks\n", added_types, added_labels,
+		added_rules, added_trusted);
 	schedule_work(&forget_work);
 }
 
@@ -606,10 +699,13 @@ static __nocfi int find_symbols(void)
 	add_node = (void *)lookup("avtab_insert_nonunique");
 	copy_bits = (void *)lookup("ebitmap_cpy");
 	set_bit_in = (void *)lookup("ebitmap_set_bit");
+	destroy_bits = (void *)lookup("ebitmap_destroy");
+	get_bit_in = (void *)lookup("ebitmap_get_bit");
 	insert_symbol = (void *)lookup("symtab_insert");
 	find_entry = (void *)lookup("sidtab_search_entry_force");
 	return state && reset_avc && find_symbol && find_node && add_node &&
-	       copy_bits && set_bit_in && insert_symbol && find_entry ? 0 : -ENOENT;
+	       copy_bits && set_bit_in && destroy_bits && get_bit_in &&
+	       insert_symbol && find_entry ? 0 : -ENOENT;
 }
 
 static int __init oplus_sepolicy_init(void)
