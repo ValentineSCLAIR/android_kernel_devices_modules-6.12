@@ -494,6 +494,8 @@ static void governor_test(void)
 	check("sugov_ext: can be picked again and again", i == 5);
 	check("sugov_ext: on the other CPUs",
 	      put("/sys/devices/system/cpu/cpufreq/policy1/scaling_governor", "sugov_ext") > 0);
+	get(CPU0_FREQ "sugov_ext/up_rate_limit_us", b, sizeof(b));
+	check("sugov_ext: 1 ms between changes", atoi(b) == 1000);
 	check("sugov_ext: rate limits", put(CPU0_FREQ "sugov_ext/up_rate_limit_us", "1000") > 0 &&
 	      put(CPU0_FREQ "sugov_ext/down_rate_limit_us", "1000") > 0);
 	syscall(SYS_sched_setaffinity, 0, sizeof(one), &one);
@@ -527,9 +529,17 @@ static void game_test(void)
 
 #define FRAME(nr, a) (p.tid = getpid(), p.arg = (a), p.id = id, ioctl(fd, _IOC(1, 'g', nr, 40), &p))
 	check("fpsgo: frame file", fd >= 0 && sizeof(p) == 40);
+#define WANTED(wait) (p.tid = getpid(), p.arg = (wait), ioctl(fd, _IOC(1, 'g', 31, 40), &p))
+	check("fpsgo: wants no frames yet", WANTED(0) == 0);
 	snprintf(b, sizeof(b), "%d", getpid());
 	check("fpsgo: game known", put("/proc/game_opt/game_pid", b) > 0);
-	sleep(3);
+	/* Like the ROM's library, which sleeps in the driver until it is asked */
+	alarm(20);
+	for (i = v = 0; i < 3 && v <= 0; i++)
+		v = WANTED(1);
+	alarm(0);
+	check("fpsgo: asks for the frames", v > 0 && (v & 0x10f) == 0x10f);
+	sleep(2);
 	get("/sys/kernel/fpsgo/xgf/xgf_record_trace_enable", b, sizeof(b));
 	check("fpsgo: takes the game", b[0] == '1');
 
@@ -607,6 +617,7 @@ static void game_test(void)
 	sleep(3);
 	get("/sys/kernel/fpsgo/xgf/xgf_record_trace_enable", b, sizeof(b));
 	check("fpsgo: stops recording", b[0] == '0');
+	check("fpsgo: wants no frames after it", WANTED(0) == 0);
 	_exit(bad);
 }
 
