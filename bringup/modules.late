@@ -87,5 +87,6 @@ oplus_bsp_cpufreq_health
 ua_cpu_ioctl
 oplus_binder_strategy
 oplus_lh7n_info
+oplus_load_info
 oplus_zstdn
 oplus_bsp_hybridswap_zram

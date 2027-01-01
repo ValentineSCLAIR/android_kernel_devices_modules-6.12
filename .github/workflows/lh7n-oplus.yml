@@ -112,7 +112,7 @@ jobs:
           export SKIP_MODULES='mtk_lpm_plat_v1 mcDrvModule ccci_util_lib ccci_auxadc rps_perf ccmni mtk_mdpm ccci_md_all ccci_ccif ccci_dpmaif btif_drv wmt_drv wmt_chrdev_wifi wlan_drv_gen4m_6789 bt_drv_connac1x gps_drv_stp gps_pwr snd_soc_fs1599 mtk_sp_spk_amp snd_soc_mt6366 mt6358_accdet snd_soc_mtk_common snd_soc_mt6789_afe mt6789_mt6366 tran_fp'
           T='lh7n_permissive lh7n_guard virtio_pci virtio_blk dummy_hcd cdc_acm'
           S1='oplus_hw_state oplus_chg_shell'
-          S2="$S1 oplus_bsp_sched_assist oplus_bsp_schedinfo oplus_bsp_frame_boost oplus_bsp_task_cpustats oplus_bsp_game_opt oplus_bsp_cpufreq_health ua_cpu_ioctl oplus_binder_strategy oplus_lh7n_info"
+          S2="$S1 oplus_bsp_sched_assist oplus_bsp_schedinfo oplus_bsp_frame_boost oplus_bsp_task_cpustats oplus_bsp_game_opt oplus_bsp_cpufreq_health ua_cpu_ioctl oplus_binder_strategy oplus_lh7n_info oplus_load_info"
           run() {
             cp disk.img $1.img
             TREES=dm/bringup/android,fake$3 EXTRA_MODULES="$T $2" python3 dm/bringup/mkboot.py out/init kernel/Image.gz ko,kernel/modules,kernel/gki-modules,kernel/conn-modules q-$1
@@ -170,7 +170,7 @@ jobs:
         run: |
           M=ko,kernel/modules,kernel/gki-modules,kernel/conn-modules
           # All modules of the phone, without the ones for tests
-          SPLIT=1 SKIP_MODULES=zram EXTRA_MODULES='oplus_hw_state oplus_chg_shell oplus_bsp_sched_assist oplus_bsp_schedinfo oplus_bsp_frame_boost oplus_bsp_task_cpustats oplus_bsp_game_opt oplus_bsp_cpufreq_health ua_cpu_ioctl oplus_binder_strategy oplus_lh7n_info oplus_zstdn oplus_bsp_hybridswap_zram oplus_sepolicy' python3 dm/bringup/mkboot.py out/init kernel/Image.gz $M pk
+          SPLIT=1 SKIP_MODULES=zram EXTRA_MODULES='oplus_hw_state oplus_chg_shell oplus_bsp_sched_assist oplus_bsp_schedinfo oplus_bsp_frame_boost oplus_bsp_task_cpustats oplus_bsp_game_opt oplus_bsp_cpufreq_health ua_cpu_ioctl oplus_binder_strategy oplus_lh7n_info oplus_load_info oplus_zstdn oplus_bsp_hybridswap_zram oplus_sepolicy' python3 dm/bringup/mkboot.py out/init kernel/Image.gz $M pk
           mkdir -p st; for d in ${M//,/ }; do for f in $d/*.ko; do [ -e st/${f##*/} ] || cp $f st/; done; done
           sudo apt-get install -y -qq llvm attr >/dev/null; llvm-strip --strip-unneeded st/*.ko
           python3 dm/bringup/mkdlkm.py pk/modules.list st dl
@@ -211,7 +211,7 @@ jobs:
           mkdir -p sp fakesp/lh7n && aarch64-linux-gnu-gcc -static -O2 -Wall -o sp/init $S/sepoltest.c
           secilc -m -G -c 30 -o fakesp/lh7n/policy -f /dev/null $S/policy.cil
           TREES=fakesp SKIP_MODULES='mtk_lpm_plat_v1 mcDrvModule ccci_util_lib ccci_auxadc rps_perf ccmni mtk_mdpm ccci_md_all ccci_ccif ccci_dpmaif btif_drv wmt_drv wmt_chrdev_wifi wlan_drv_gen4m_6789 bt_drv_connac1x gps_drv_stp gps_pwr snd_soc_fs1599 mtk_sp_spk_amp snd_soc_mt6366 mt6358_accdet snd_soc_mtk_common snd_soc_mt6789_afe mt6789_mt6366 tran_fp' \
-            EXTRA_MODULES='oplus_hw_state oplus_chg_shell oplus_bsp_sched_assist oplus_bsp_schedinfo oplus_bsp_frame_boost ua_cpu_ioctl oplus_lh7n_info oplus_sepolicy' python3 dm/bringup/mkboot.py sp/init kernel/Image.gz ko,kernel/modules,kernel/gki-modules,kernel/conn-modules sp/out
+            EXTRA_MODULES='oplus_hw_state oplus_chg_shell oplus_bsp_sched_assist oplus_bsp_schedinfo oplus_bsp_frame_boost ua_cpu_ioctl oplus_lh7n_info oplus_load_info oplus_sepolicy' python3 dm/bringup/mkboot.py sp/init kernel/Image.gz ko,kernel/modules,kernel/gki-modules,kernel/conn-modules sp/out
           timeout 200 qemu-system-aarch64 -M virt,gic-version=3 -cpu cortex-a76 -smp 4 -m 2048 -nographic -no-reboot -net none -kernel kernel/Image -initrd sp/out/ramdisk.lz4 \
             -append "console=ttyAMA0 loglevel=7 panic=-1" < /dev/null > sepol.log 2>&1 || echo "qemu exit $?"
           echo "== sepolicy"; tr -d '\r' < sepol.log | grep -E 'SEPOLTEST|oplus_sepolicy|Kernel panic|Internal error|Unable to handle|WARNING:|BUG:' | cut -c1-200 | head -90 || true
