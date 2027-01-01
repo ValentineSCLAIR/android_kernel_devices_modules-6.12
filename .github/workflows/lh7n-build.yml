@@ -55,7 +55,13 @@ jobs:
       - name: Tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq clang lld llvm ccache bc bison flex libelf-dev libssl-dev cpio dwarves
+          sudo apt-get install -y -qq clang lld llvm ccache bc bison flex libelf-dev libssl-dev cpio cmake libdw-dev zlib1g-dev
+          # Ubuntu's pahole 1.25 stops at 4096 per-CPU variables, GKI has more
+          git clone -q --depth 1 -b v1.30 --recurse-submodules --shallow-submodules https://github.com/acmel/dwarves /tmp/dwarves
+          [ "$(git -C /tmp/dwarves rev-parse HEAD)" = 52e071dbb1b6886471bf2c90eab95de89c5b3e0d ]
+          cmake -S /tmp/dwarves -B /tmp/dwarves/build -DBUILD_SHARED_LIBS=OFF -DCMAKE_BUILD_TYPE=Release >/dev/null
+          sudo make -s -C /tmp/dwarves/build -j$(nproc) install >/dev/null
+          pahole --version
           # Room for the kernel's debug info, which BTF is made from
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
           sudo fallocate -l 10G /swap-btf && sudo chmod 600 /swap-btf && sudo mkswap /swap-btf >/dev/null && sudo swapon /swap-btf
