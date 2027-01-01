@@ -127,7 +127,7 @@ static inline int frame_cpu_time(const struct fpsgo_trace_event *ring, int size,
 
 struct fps_track {
 	unsigned long long win, last, avg;	/* avg: a frame of the last window */
-	int frames, even, cand, cand_n, target, age, probe;
+	int frames, even, cand, cand_n, target, age, probe, known;
 };
 
 static const int fl_rates[] = { 24, 30, 40, 45, 48, 60, 72, 90, 120, 144 };
@@ -148,8 +148,9 @@ static inline int fl_above(int fps)
  * A game that limits itself to 60 on a 120 Hz screen must not be boosted
  * towards 120. Follow a higher rate at once, and a lower one only after it
  * was steady: uneven frames mean that the game can't keep up, which is when
- * it needs the boost. As too low a target would hold a game back, try the
- * next rate for a moment from time to time.
+ * it needs the boost. Only at the start one steady window is enough, or a
+ * 30 fps game gets the full boost for two seconds. As too low a target would
+ * hold a game back, try the next rate for a moment from time to time.
  */
 static inline int fps_target(struct fps_track *s, unsigned long long ts, int ceiling)
 {
@@ -167,6 +168,8 @@ static inline int fps_target(struct fps_track *s, unsigned long long ts, int cei
 		goto out;
 	}
 	len = ts - s->last;
+	if (!s->avg)
+		s->avg = len;
 	if (len * 5 >= s->avg * 4 && len * 5 <= s->avg * 6)
 		s->even++;
 	s->last = ts;
@@ -195,14 +198,17 @@ static inline int fps_target(struct fps_track *s, unsigned long long ts, int cei
 		s->cand_n = snap && even;
 	}
 
+	if (snap && even && snap >= s->target)
+		s->known = 1;
 	if (fps10 * 100 > s->target * 1030) {
 		i = snap ? snap : fl_above(fps10 / 10);
 		s->target = i ? i : ceiling;
 		s->age = s->probe = 0;
 	} else if (s->probe) {
 		s->age = s->probe = 0;
-	} else if (snap && snap < s->target && s->cand_n >= FL_STABLE) {
+	} else if (snap && snap < s->target && s->cand_n >= (s->known ? FL_STABLE : 1)) {
 		s->target = snap;
+		s->known = 1;
 		s->age = 0;
 	} else if (s->target < ceiling && s->age >= FL_PROBE) {
 		s->probe = 1;
