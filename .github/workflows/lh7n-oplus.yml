@@ -30,6 +30,11 @@ jobs:
             drivers/gpu/drm/mediatek/mediatek_v2
             drivers/gpu/mediatek/gpufreq/v2/include
             drivers/gpu/mediatek/mt-plat
+            drivers/gpu/mediatek/ged/include
+            drivers/misc/mediatek/performance
+            drivers/misc/mediatek/sched
+            drivers/misc/mediatek/include
+            drivers/misc/mediatek/cache-auditor
             include
             bringup
       - name: Tools
@@ -50,8 +55,8 @@ jobs:
           rc=0
           # The modules built here replace the ones in the kernel download
           grep -vE '/(tran_touch|focaltech_noflash_common|misc/oplus)/' kernel/device-modules.symvers > base.symvers
-          for d in misc/oplus misc/oplus/sepolicy misc/oplus/cpu misc/oplus/mm misc/oplus/charger misc/oplus/health input/touchscreen/tran_touch input/touchscreen/focaltech_noflash_common; do
-            make -C $PWD/common O=$PWD/out ARCH=arm64 LLVM=1 -j$(nproc) -k KBUILD_MODPOST_WARN=1 KBUILD_EXTRA_SYMBOLS="$PWD/base.symvers $(ls $PWD/dm/drivers/misc/oplus/cpu/Module.symvers $PWD/dm/drivers/input/touchscreen/tran_touch/Module.symvers 2>/dev/null | tr '\n' ' ')" M=$PWD/dm/drivers/$d modules > oplus.log 2>&1
+          for d in misc/oplus misc/oplus/sepolicy misc/oplus/cpu misc/oplus/mm misc/oplus/charger misc/oplus/health misc/mediatek/performance/perf_ioctl misc/mediatek/performance/fpsgo_v8 input/touchscreen/tran_touch input/touchscreen/focaltech_noflash_common; do
+            make -C $PWD/common O=$PWD/out ARCH=arm64 LLVM=1 -j$(nproc) -k KBUILD_MODPOST_WARN=1 KBUILD_EXTRA_SYMBOLS="$PWD/base.symvers $(ls $PWD/dm/drivers/misc/mediatek/performance/perf_ioctl/Module.symvers $PWD/dm/drivers/misc/oplus/cpu/Module.symvers $PWD/dm/drivers/input/touchscreen/tran_touch/Module.symvers 2>/dev/null | tr '\n' ' ')" M=$PWD/dm/drivers/$d modules > oplus.log 2>&1
             r=$?; [ $r = 0 ] || rc=$r; sed -i "s#$PWD/dm/drivers/$d/##g; s#$PWD/##g" oplus.log
             echo "exit code $r, $d, objects $(grep -c '  CC \[M\]' oplus.log)"
             echo "== errors"; grep -E 'error:|ERROR: modpost|No rule|\*\*\*' oplus.log | sort -u | head -70

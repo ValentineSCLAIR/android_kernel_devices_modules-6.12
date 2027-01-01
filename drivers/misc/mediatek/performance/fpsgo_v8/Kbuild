@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: GPL-2.0
+# FPSGO v8 on top of the OPlus sched assist, see lh7n/glue.c
+DM := $(src)/../../../../..
+MTK := $(DM)/drivers/misc/mediatek
+OPLUS := $(DM)/drivers/misc/oplus/cpu
+
+ccflags-y += -I$(srctree)/kernel -I$(srctree)/kernel/trace -I$(srctree) \
+	-I$(src) -I$(src)/mt-plat -I$(src)/base/include -I$(src)/composer/include \
+	-I$(src)/fbt/include -I$(src)/fstb \
+	-I$(DM)/include -I$(MTK) -I$(MTK)/include -I$(MTK)/include/mt-plat \
+	-I$(MTK)/sched -I$(MTK)/performance/include -I$(MTK)/performance/perf_ioctl \
+	-I$(MTK)/performance/powerhal_cpu_ctrl -I$(MTK)/cache-auditor/cpuqos_v3 \
+	-I$(DM)/drivers/gpu/drm/mediatek/mediatek_v2 \
+	-I$(DM)/drivers/gpu/mediatek/ged/include \
+	-DCONFIG_MAX_NR_CPUS=8 -DCONFIG_MTK_FPSGO_V8=1 \
+	-DCONFIG_MTK_SCHEDULER=1 -DCONFIG_MTK_EAS=1 -DCONFIG_MTK_SCHED_VIP_TASK=1 \
+	-DCONFIG_MTK_CORE_PAUSE=1 -DCONFIG_MTK_CPUFREQ_SUGOV_EXT=1 \
+	-DCONFIG_NONLINEAR_FREQ_CTL=1 -DCONFIG_MTK_OPP_CAP_INFO=1 \
+	-DCONFIG_MTK_CPUQOS_V3=1 -DCONFIG_MTK_DVFSRC_HELPER=1 \
+	-DCONFIG_MTK_GPU_SUPPORT=1 -DCONFIG_DEVICE_MODULES_DRM_MEDIATEK=1
+
+# The same layouts as in the sched assist itself
+CFLAGS_lh7n/glue.o += -I$(OPLUS) -I$(OPLUS)/include -I$(OPLUS)/sched \
+	-I$(OPLUS)/sched/sched_assist \
+	-DCONFIG_OPLUS_SYSTEM_KERNEL_MTK=1 -DCONFIG_ARCH_MEDIATEK=1 \
+	-DCONFIG_OPLUS_NO_PLATFORM_SCHED=1 -DCONFIG_OPLUS_FEATURE_OCH_MODULE=1 \
+	-DCONFIG_OPLUS_FEATURE_SCHED_ASSIST_MODULE=1 \
+	-DCONFIG_OPLUS_FEATURE_CPU_JANKINFO_MODULE=1 \
+	-DCONFIG_OPLUS_FEATURE_FRAME_BOOST_MODULE=1 \
+	-DCONFIG_OPLUS_SCHED_GROUP_OPT=1 -DCONFIG_OPLUS_CPU_AUDIO_PERF=1 \
+	-DCONFIG_OPLUS_FEATURE_SCHED_DDL=1 -DCONFIG_OPLUS_FEATURE_BAN_APP_SET_AFFINITY=1
+
+obj-m += mtk_fpsgo_v8.o
+mtk_fpsgo_v8-y := fpsgo_main.o lh7n/glue.o \
+	base/src/fpsgo_base.o base/src/fpsgo_cpu_policy.o base/src/fpsgo_sysfs.o \
+	composer/src/fps_composer.o composer/src/fpsgo_adpf.o fstb/fstb.o \
+	fbt/platform/fbt_cpu_platform.o fbt/src/fbt_cpu.o fbt/src/fbt_cpu_ctrl.o \
+	fbt/src/mini_top.o fbt/src/xgf.o
