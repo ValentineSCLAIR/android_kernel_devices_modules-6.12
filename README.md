@@ -4,9 +4,9 @@ Linux 6.12 kernel modules and device tree for the TECNO POVA 5 (LH7n, Helio G99)
 
 Still a work in progress, so keep a backup.
 
-**Works:** display, touch, GPU, Wi-Fi, Bluetooth, GPS, calls, sound, cameras, video, fingerprint, sensors, SD card, USB, deep sleep, OrangeFox
+**Works:** display, touch, GPU, Wi-Fi, Bluetooth, GPS, calls, sound, cameras, video, fingerprint, sensors, SD card, USB, deep sleep, OrangeFox and OTG.
 
-**Not yet:** fast charging, Widevine L1, SELinux enforcing, 32-bit ROMs. Mobile data can still crash on LTE. NFC and OTG are untested.
+**Not yet:** fast charging, Widevine L1, SELinux enforcing, 32-bit ROMs. NFC is still untested.
 
 ## Building
 
@@ -14,6 +14,6 @@ You need the GKI 6.12 common kernel. The steps are in `.github/workflows`, start
 
 ## Credits
 
-[mt6789-transsion](https://github.com/mt6789-transsion), [vlxlxlv](https://github.com/vlxlxlv/kernel-skills), OnePlus, MediaTek, Motorola, Transsion, Xiaomi and Al Viro.
+[mt6789-transsion](https://github.com/mt6789-transsion), [vlxlxlv](https://github.com/vlxlxlv/kernel-skills), OnePlus, MediaTek, Motorola, Transsion, Xiaomi, Ramabondanp and Al Viro.
 
 GPL-2.0
