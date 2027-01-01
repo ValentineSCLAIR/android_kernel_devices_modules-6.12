@@ -36,8 +36,8 @@ jobs:
           tar -xzf lh7n-kernel.tar.gz -C kernel
           aarch64-linux-gnu-gcc -static -O2 -Wall -Wextra -Wno-empty-body -o out/init bringup/init.c
           python3 bringup/mkboot.py out/init kernel/Image.gz kernel/modules,kernel/gki-modules,kernel/conn-modules out
-          # Same image plus an emulated USB port and disk drivers, for QEMU only
-          EXTRA_MODULES='virtio_pci virtio_blk dummy_hcd cdc_acm' python3 bringup/mkboot.py out/init kernel/Image.gz kernel/modules,kernel/gki-modules,kernel/conn-modules qemu
+          # Same image plus an emulated USB port and disk drivers, for QEMU only. mtk_lpm_plat_v1 needs the secure firmware
+          SKIP_MODULES=mtk_lpm_plat_v1 EXTRA_MODULES='virtio_pci virtio_blk dummy_hcd cdc_acm' python3 bringup/mkboot.py out/init kernel/Image.gz kernel/modules,kernel/gki-modules,kernel/conn-modules qemu
       - name: Boot in QEMU
         run: |
           python3 bringup/mktestdisk.py disk.img; sha256sum disk.img > disk.sum
@@ -55,7 +55,7 @@ jobs:
           aarch64-linux-gnu-gcc -static -O2 -Wall -Wextra -Wno-empty-body -o fake/init.android bringup/fakeinit.c
           echo 120 > fake/lh7n/android  # btif_drv and wmt_drv use 40 s without their hardware
           printf new-copy > fake/lh7n/thermal_core
-          TREES=bringup/android,fake EXTRA_MODULES='lh7n_permissive lh7n_guard virtio_pci virtio_blk dummy_hcd cdc_acm' python3 bringup/mkboot.py out/init kernel/Image.gz kernel/modules,kernel/gki-modules,kernel/conn-modules qemu2
+          SKIP_MODULES=mtk_lpm_plat_v1 TREES=bringup/android,fake EXTRA_MODULES='lh7n_permissive lh7n_guard virtio_pci virtio_blk dummy_hcd cdc_acm' python3 bringup/mkboot.py out/init kernel/Image.gz kernel/modules,kernel/gki-modules,kernel/conn-modules qemu2
           timeout 600 qemu-system-aarch64 -M virt,gic-version=3 -cpu cortex-a76 -smp 4 -m 2048 \
             -nographic -no-reboot -net none -drive file=disk.img,format=raw,if=none,id=d -device virtio-blk-pci,drive=d -kernel kernel/Image -initrd qemu2/ramdisk.lz4 \
             -append "console=ttyAMA0 loglevel=7 panic=-1 androidboot.force_normal_boot=1 lh7n.map" < /dev/null > android.log 2>&1 || echo "qemu exit $?"
@@ -65,7 +65,7 @@ jobs:
           grep -q 'FAKE finished, bad 0' android.log && grep -q 'ANDROID time limit' android.log
       - name: Recovery start in QEMU
         env:
-          SKIP_MODULES: mcDrvModule ccci_util_lib ccci_auxadc rps_perf ccmni mtk_mdpm ccci_md_all ccci_ccif ccci_dpmaif btif_drv wmt_drv wmt_chrdev_wifi wlan_drv_gen4m_6789 bt_drv_connac1x gps_drv_stp gps_pwr snd_soc_fs1599 mtk_sp_spk_amp snd_soc_mt6366 mt6358_accdet snd_soc_mtk_common snd_soc_mt6789_afe mt6789_mt6366 tran_fp
+          SKIP_MODULES: mtk_lpm_plat_v1 mcDrvModule ccci_util_lib ccci_auxadc rps_perf ccmni mtk_mdpm ccci_md_all ccci_ccif ccci_dpmaif btif_drv wmt_drv wmt_chrdev_wifi wlan_drv_gen4m_6789 bt_drv_connac1x gps_drv_stp gps_pwr snd_soc_fs1599 mtk_sp_spk_amp snd_soc_mt6366 mt6358_accdet snd_soc_mtk_common snd_soc_mt6789_afe mt6789_mt6366 tran_fp
         run: |
           mkdir -p fakerec/lh7n && cp fake/init.android fakerec/ && echo '75 30' > fakerec/lh7n/recovery
           TREES=bringup/recovery,fakerec EXTRA_MODULES='lh7n_permissive lh7n_guard virtio_pci virtio_blk dummy_hcd cdc_acm' python3 bringup/mkboot.py out/init kernel/Image.gz kernel/modules,kernel/gki-modules,kernel/conn-modules qemu3
@@ -84,7 +84,7 @@ jobs:
           grep -q 'FAKE finished, bad 0' recovery.log && grep -q 'RECOVERY time limit' recovery.log && grep -q 'restarting to recovery' recovery-normal.log
       - name: Real data in QEMU
         env:
-          SKIP_MODULES: mcDrvModule ccci_util_lib ccci_auxadc rps_perf ccmni mtk_mdpm ccci_md_all ccci_ccif ccci_dpmaif btif_drv wmt_drv wmt_chrdev_wifi wlan_drv_gen4m_6789 bt_drv_connac1x gps_drv_stp gps_pwr snd_soc_fs1599 mtk_sp_spk_amp snd_soc_mt6366 mt6358_accdet snd_soc_mtk_common snd_soc_mt6789_afe mt6789_mt6366 tran_fp
+          SKIP_MODULES: mtk_lpm_plat_v1 mcDrvModule ccci_util_lib ccci_auxadc rps_perf ccmni mtk_mdpm ccci_md_all ccci_ccif ccci_dpmaif btif_drv wmt_drv wmt_chrdev_wifi wlan_drv_gen4m_6789 bt_drv_connac1x gps_drv_stp gps_pwr snd_soc_fs1599 mtk_sp_spk_amp snd_soc_mt6366 mt6358_accdet snd_soc_mtk_common snd_soc_mt6789_afe mt6789_mt6366 tran_fp
         run: |
           # Android and the recovery, both with userdata and metadata writable
           export EXTRA_MODULES='lh7n_permissive lh7n_guard virtio_pci virtio_blk dummy_hcd cdc_acm'
