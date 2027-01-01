@@ -60,6 +60,7 @@ static const struct label labels[] = {
 	{ "proc", "/oplus_scheduler/sched_assist", "proc_frame_boost_ctrl" },
 	{ "proc", "/oplus_scheduler", "proc_oplus_sched" },
 	{ "proc", "/oplus_cpu", "proc_oplus_sched" },
+	{ "proc", "/sys/fbg", "proc_oplus_sched" },
 	{ "proc", "/jank_info", "proc_oplus_stats" },
 	{ "proc", "/task_cpustats", "proc_oplus_stats" },
 	{ "proc", "/task_info", "proc_oplus_stats" },
@@ -79,6 +80,8 @@ static const struct label labels[] = {
 	{ "proc", "/tp_report_rate_switch", "proc_oplus_touch" },
 	{ "proc", "/tp_transient_report_rate_switch", "proc_oplus_touch" },
 	{ "proc", "/oplus_hw_state", "proc_oplus_hw" },
+	{ "proc", "/cpu_loading/curr_cpu_loading", "proc_oplus_hw" },
+	{ "proc", "/mtk_mali/utilization", "proc_oplus_hw" },
 	{ "proc", "/oplus_afs_config", "proc_oplus_afs" },
 	{ "proc", "/oplusVersion", "proc_oplus_device" },
 	{ "proc", "/devinfo", "proc_oplus_device" },
@@ -88,7 +91,10 @@ static const struct label labels[] = {
 	{ "sysfs", "/devices/virtual/oplus_chg", "sysfs_batteryinfo" },
 	{ "sysfs", "/devices/platform/charger/ADC_Charging_Current", "sysfs_vbus" },
 	{ "sysfs", "/devices/platform/charger/Charging_mode", "sysfs_vbus" },
+	{ "sysfs", "/devices/platform/charger/sc_tuisoc", "sysfs_batteryinfo" },
 	{ "sysfs", "/devices/platform/1a000000.camisp_legacy/wakeup", "sysfs_wakeup" },
+	{ "sysfs", "/devices/platform/soc/11017000.i2c/i2c-5/5-0053/wakeup", "sysfs_wakeup" },
+	{ "sysfs", "/power/pm_freeze_timeout", "sysfs_power" },
 };
 
 struct rule {
@@ -110,6 +116,12 @@ struct rule {
 	SEARCH(s, "proc_frame_boost_ctrl"), USE_FILE(s, "proc_frame_boost_ctrl"), \
 	SEARCH(s, "oplus_binder_proc"), USE_FILE(s, "oplus_binder_proc"), \
 	FRAME_BOOST(s), THREAD_UX(s)
+/* bringup/init.c gives Android its own fstab, in a tmpfs */
+#define READ_FSTAB(s) \
+	READ_FILE(s, "tmpfs"), \
+	SEARCH(s, "sysfs_dt_firmware_android"), READ_FILE(s, "sysfs_dt_firmware_android")
+/* and loop devices in place of misc, nvram and the like */
+#define USE_LOOP(s) { s, "loop_device", "blk_file", { "open", "read", "write", "getattr", "ioctl" } }
 
 static const struct rule rules[] = {
 	FRAME_BOOST("surfaceflinger"),
@@ -131,6 +143,32 @@ static const struct rule rules[] = {
 	BOOST_APP("platform_app_36"),
 	BOOST_APP("priv_app_36"),
 	BOOST_APP("radio"),
+	BOOST_APP("audioserver"),
+	BOOST_APP("bootanim"),
+	BOOST_APP("mediaserver"),
+	SEARCH("hal_allocator_default", "proc_frame_boost_ctrl"),
+	USE_FILE("hal_allocator_default", "proc_frame_boost_ctrl"),
+	SEARCH("hal_allocator_default", "proc_oplus_sched"),
+	READ_FILE("hal_allocator_default", "proc_oplus_sched"),
+
+	/* Its files are for everyone, like the CPU's description */
+	SEARCH("domain", "proc_oplus_device"),
+	SEARCH("bspFwUpdate", "proc_devinfo_file"),
+	READ_FILE("bspFwUpdate", "proc_devinfo_file"),
+	SEARCH("criticallog", "proc_devinfo_file"),
+	READ_FILE("criticallog", "proc_devinfo_file"),
+	SEARCH("oplus_last_boot_reasons", "proc_devinfo_file"),
+	READ_FILE("oplus_last_boot_reasons", "proc_devinfo_file"),
+	SEARCH("oplus_system_debug", "proc_devinfo_file"),
+	READ_FILE("oplus_system_debug", "proc_devinfo_file"),
+	SEARCH("platform_app", "proc_devinfo_file"),
+	READ_FILE("platform_app", "proc_devinfo_file"),
+	SEARCH("surfaceflinger", "proc_devinfo_file"),
+	READ_FILE("surfaceflinger", "proc_devinfo_file"),
+	SEARCH("system_server", "proc_devinfo_file"),
+	READ_FILE("system_server", "proc_devinfo_file"),
+	SEARCH("vold", "proc_devinfo_file"),
+	READ_FILE("vold", "proc_devinfo_file"),
 
 	/* The OPlus services of a port all run in this domain */
 	SEARCH("hal_allocator_default", "oplus_healthinfo_proc"),
@@ -153,11 +191,18 @@ static const struct rule rules[] = {
 	READ_FILE("hal_allocator_default", "sysfs_pump_express"),
 	READ_FILE("hal_allocator_default", "sysfs_vbus"),
 	USE_FILE("hal_allocator_default", "sysfs_aichg_file"),
+	READ_FILE("hal_allocator_default", "proc_oplus_hw"),
+	USE_FILE("hal_allocator_default", "proc_oplus_device"),
+	READ_FILE("hal_allocator_default", "proc_version"),
+	SEARCH("hal_allocator_default", "sysfs_leds"),
+	READ_FILE("hal_allocator_default", "sysfs_backlight_file"),
+	USE_FILE("hal_allocator_default", "sysfs_devices_system_cpu"),
+	{ "hal_allocator_default", "nfc_device", "chr_file", { "open", "read", "write", "ioctl" } },
 
 	/* Heat and battery */
 	SEARCH("horae", "sysfs_therm"),
 	READ_FILE("horae", "sysfs_therm"),
-	SEARCH("midasd", "sysfs_therm"),
+	{ "midasd", "sysfs_therm", "dir", { "open", "read", "search" } },
 	READ_FILE("midasd", "sysfs_therm"),
 	SEARCH("midasd", "sysfs_batteryinfo"),
 	READ_FILE("midasd", "sysfs_batteryinfo"),
@@ -179,6 +224,9 @@ static const struct rule rules[] = {
 	USE_FILE("system_server", "proc_oplus_theia"),
 	SEARCH("system_server", "proc_oplus_sched"),
 	USE_FILE("system_server", "proc_oplus_sched"),
+	SEARCH("system_server", "proc_oplus_afs"),
+	USE_FILE("system_server", "proc_oplus_afs"),
+	{ "system_server", "proc_oplus_afs", "file", { "ioctl" }, 0x7101, 0x7102 },
 	SEARCH("oiface", "proc_oplus_game"),
 	USE_FILE("oiface", "proc_oplus_game"),
 	SEARCH("surfaceflinger", "proc_oplus_game"),
@@ -187,6 +235,47 @@ static const struct rule rules[] = {
 	READ_FILE("midasd", "proc_oplus_stats"),
 	SEARCH("midasd", "sysfs_oplus_cpu_health"),
 	READ_FILE("midasd", "sysfs_oplus_cpu_health"),
+
+	/* Other files of this kernel */
+	SEARCH("mtk_hal_audio", "sysfs_therm"),
+	READ_FILE("mtk_hal_audio", "sysfs_therm"),
+	USE_FILE("mtk_hal_power", "proc_watermark_scale_factor"),
+	READ_FILE("system_server", "sysfs_vibrator"),
+	{ "mnld", "sysfs_backlight_file", "file", { "open", "read", "getattr", "watch" } },
+	SEARCH("system_app", "sysfs_net"),
+	READ_FILE("system_app", "sysfs_net"),
+	SEARCH("platform_app", "sysfs_net"),
+	READ_FILE("platform_app", "sysfs_net"),
+	SEARCH("fsck", "sysfs_devices_block"),
+	READ_FILE("fsck", "sysfs_devices_block"),
+	{ "init", "sysfs_devices_block", "file", { "open", "write" } },
+	{ "init", "sysfs_power", "file", { "open", "write" } },
+	{ "init", "sysfs_backlight_file", "file", { "setattr" } },
+	{ "init", "sysfs_fs_f2fs", "file", { "setattr" } },
+	{ "init", "proc_oplus_theia", "file", { "setattr" } },
+	{ "vendor_init", "proc_dirty", "file", { "open", "write" } },
+
+	READ_FSTAB("aee_aedv"),
+	READ_FSTAB("ccci_mdinit"),
+	READ_FSTAB("chg_sence"),
+	READ_FSTAB("fuelgauged_nvram"),
+	READ_FSTAB("hal_bootctl_default"),
+	READ_FSTAB("kcmdlinectrl"),
+	READ_FSTAB("misctrl"),
+	READ_FSTAB("mtk_hal_bluetooth"),
+	READ_FSTAB("mtk_hal_nvramagent"),
+	READ_FSTAB("mtk_hal_sensors"),
+	READ_FSTAB("nvram_daemon"),
+	USE_LOOP("fsck"),
+	USE_LOOP("hal_bootctl_default"),
+	USE_LOOP("init"),
+	USE_LOOP("kcmdlinectrl"),
+	USE_LOOP("misctrl"),
+	USE_LOOP("nvram_daemon"),
+	/* Its helper runs as "kernel" and looks after USB */
+	{ "kernel", "configfs", "dir", { "open", "read", "search" } },
+	{ "kernel", "configfs", "file", { "open", "read" } },
+	{ "kernel", "thermal_core_exec", "file", { "getattr" } },
 };
 
 static struct selinux_state *state;

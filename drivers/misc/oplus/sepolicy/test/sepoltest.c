@@ -146,6 +146,8 @@ int main(void)
 		label("/proc/oplus_hw_state", "proc_oplus_hw");
 		label("/proc/oplus_cpu/ua_ctrl", "proc_oplus_sched");
 		label("/proc/pwkMonitorParam", "proc_oplus_theia");
+		label("/proc/cpu_loading/curr_cpu_loading", "proc_oplus_hw");
+		label("/proc/sys/fbg/frame_boost_enabled", "proc_oplus_sched");
 		label(FB, "proc_frame_boost_ctrl");
 		label(UX, "proc_frame_boost_ctrl");
 		label("/sys/devices/virtual/oplus_chg", "sysfs_batteryinfo");
@@ -171,6 +173,11 @@ int main(void)
 		/* Rules of their own */
 		command("system_server", "/proc/oplus_cpu/ua_ctrl", 0, 1);
 		command("untrusted_app", "/proc/oplus_cpu/ua_ctrl", 0, 0);
+		command("hal_allocator_default", "/proc/cpu_loading/curr_cpu_loading", 0, 1);
+		command("untrusted_app", "/proc/cpu_loading/curr_cpu_loading", 0, 0);
+		command("system_server", "/proc/sys/fbg/frame_boost_enabled", 0, 1);
+		command("untrusted_app", "/proc/sys/fbg/frame_boost_enabled", 0, 0);
+		command("hal_allocator_default", "/proc/version", 0, 0);
 		check(put("/sys/fs/selinux/enforce", "0", 1), "permissive");
 	}
 	fd = open("/sys/fs/selinux/policy", O_RDONLY);
