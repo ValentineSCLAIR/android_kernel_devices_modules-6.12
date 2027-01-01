@@ -31,6 +31,7 @@
 #include "xgf.h"
 #include "mini_top.h"
 #include "fbt_cpu_platform.h"
+#include "lh7n/glue.h"
 
 #define MAX_FPSGO_CB_NUM 5
 
@@ -507,6 +508,18 @@ static void fpsgo_com_set_policy_cmd(int cmd, int value, int tgid,
 		if (!op)
 			fpsgo_com_delete_policy_cmd(iter);
 	}
+}
+
+/* Everything that a game draws itself with EGL or Vulkan and sends to the display */
+void fpsgo_com_set_game(int tgid, int on)
+{
+	unsigned long long ts = fpsgo_get_time();
+
+	mutex_lock(&fpsgo_com_policy_cmd_lock);
+	fpsgo_com_set_policy_cmd(0, on ? 1 : BY_PID_DEFAULT_VAL, tgid, ts, on);
+	fpsgo_com_set_policy_cmd(1, on ? 1 << NATIVE_WINDOW_API_EGL : BY_PID_DEFAULT_VAL,
+				 tgid, ts, on);
+	mutex_unlock(&fpsgo_com_policy_cmd_lock);
 }
 
 static int fpsgo_com_check_frame_type(int tgid, int queue_SF, int api, int hwui)

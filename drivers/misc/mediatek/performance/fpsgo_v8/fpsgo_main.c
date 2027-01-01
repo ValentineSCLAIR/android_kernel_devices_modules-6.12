@@ -35,6 +35,7 @@
 #include "mtk_drm_arr.h"
 #include "fpsgo_frame_info.h"
 #include "fpsgo_adpf.h"
+#include "lh7n/glue.h"
 
 #define CREATE_TRACE_POINTS
 #define MAX_MAGT_TARGET_FPS_NUM 10
@@ -1129,6 +1130,7 @@ void register_fpsgo_cpufreq_transition_hook(void)
 
 static void __exit fpsgo_exit(void)
 {
+	glue_exit();
 	fpsgo_notifier_wq_cb_enable(0);
 
 	if (kfpsgo_tsk)
@@ -1141,15 +1143,21 @@ static void __exit fpsgo_exit(void)
 	mtk_fstb_exit();
 	fpsgo_composer_exit();
 	fpsgo_sysfs_exit();
+	glue_free();
 }
 
 static int __init fpsgo_init(void)
 {
+	int ret;
+
 #if !IS_ENABLED(CONFIG_ARM64)
 	cap_ready = 0;
 #endif
 
 	fpsgo_cpu_policy_init();
+	ret = glue_init_speed();
+	if (ret)
+		return ret;
 
 	fpsgo_sysfs_init();
 
@@ -1216,6 +1224,8 @@ static int __init fpsgo_init(void)
 	drm_register_fps_chg_callback(dfrc_fps_limit_cb);
 #endif
 
+	if (glue_init())
+		FPSGO_LOGE("no memory for the frame events\n");
 	return 0;
 }
 

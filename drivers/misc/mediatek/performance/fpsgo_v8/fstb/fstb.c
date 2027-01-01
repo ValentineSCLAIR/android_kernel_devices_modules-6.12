@@ -34,6 +34,7 @@
 
 #if IS_ENABLED(CONFIG_MTK_GPU_SUPPORT)
 #include "ged_kpi.h"
+#include "lh7n/glue.h"
 #endif
 
 #define FSTB_USEC_DIVIDER 1000000
@@ -648,6 +649,13 @@ static void fstb_set_policy_cmd(int cmd, int mode, int id, int value, int op,
 		if (!op)
 			fstb_delete_policy_cmd(mode, iter);
 	}
+}
+
+void fstb_set_game(int tgid, int on)
+{
+	mutex_lock(&fstb_policy_cmd_lock);
+	fstb_set_policy_cmd(0, 0, tgid, on ? 2 : BY_PID_DEFAULT_VAL, on, 0);
+	mutex_unlock(&fstb_policy_cmd_lock);
 }
 
 static void fstb_update_policy_cmd(struct fstb_frame_info *iter)

@@ -32,6 +32,7 @@
 #include "fstb.h"
 #include "fps_composer.h"
 #include "fbt_cpu_platform.h"
+#include "lh7n/glue.h"
 
 static char *xgf_sp_name = SP_ALLOW_NAME;
 static int xgf_enable;
@@ -2575,6 +2576,27 @@ out:
 	return count;
 }
 static KOBJ_ATTR_RW(xgf_record_trace_enable);
+
+void xgf_set_game(int tgid, int on)
+{
+	mutex_lock(&xgf_policy_cmd_lock);
+	xgf_set_policy_cmd(2, 0, tgid, on ? 1 : BY_PID_DEFAULT_VAL, on, 0);
+	mutex_unlock(&xgf_policy_cmd_lock);
+
+	mutex_lock(&xgf_global_var_lock);
+	if (xgf_record_trace_enable != on) {
+		if (on) {
+			/* Nothing from the last time */
+			memset(xgf_event_buffer, 0,
+			       array_size(xgf_event_buffer_size, sizeof(*xgf_event_buffer)));
+			xgf_tracing_register();
+		} else {
+			xgf_tracing_unregister();
+		}
+		xgf_record_trace_enable = on;
+	}
+	mutex_unlock(&xgf_global_var_lock);
+}
 
 XGF_SYSFS_WRITE_POLICY_CMD_BY_PROCESS(xgf_ema2_enable_by_process, 0, 0, 1);
 static KOBJ_ATTR_WO(xgf_ema2_enable_by_process);
