@@ -6,6 +6,7 @@
 #include <fcntl.h>
 #include <stdio.h>
 #include <string.h>
+#include <time.h>
 #include <unistd.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
@@ -13,6 +14,7 @@
 #include <sys/stat.h>
 #include <sys/sysmacros.h>
 #include <sys/reboot.h>
+#include <sys/syscall.h>
 #include <sys/wait.h>
 #include <linux/dm-ioctl.h>
 #include <linux/usb/functionfs.h>
@@ -413,10 +415,121 @@ static void own_recovery_test(void)
 	finish();
 }
 
+static long long now_us(void)
+{
+	struct timespec t;
+
+	clock_gettime(CLOCK_MONOTONIC, &t);
+	return t.tv_sec * 1000000LL + t.tv_nsec / 1000;
+}
+
+/* What the kernel asks of the CPUs for this thread, 0 to 1024 */
+static int boost_now(void)
+{
+	struct {
+		unsigned int size, policy;
+		unsigned long long flags;
+		int nice;
+		unsigned int prio;
+		unsigned long long rt[3];
+		unsigned int min, max;
+	} a = { 0 };
+
+	return syscall(SYS_sched_getattr, 0, &a, sizeof(a), 0) ? -1 : (int)a.min;
+}
+
+static int get(const char *path, char *b, size_t size)
+{
+	int fd = open(path, O_RDONLY | O_CLOEXEC);
+	int n = fd < 0 ? -1 : (int)read(fd, b, size - 1);
+
+	close(fd);
+	b[n > 0 ? n : 0] = 0;
+	return n;
+}
+
+static void show(const char *what, const char *text)
+{
+	char b[900];
+	int n = snprintf(b, sizeof(b), "<4>FAKE info %s: %s\n", what, text);
+
+	if (write(k, b, n < (int)sizeof(b) ? n : (int)sizeof(b) - 1) < 0)
+		;
+}
+
+/* A game that draws 30 frames a second, 10 ms of work each, and reports them
+ * the way Android's libperfctl does */
+static void game_test(void)
+{
+	struct { unsigned int tid, arg; unsigned long long buf, frame; int sf; unsigned long long id; } p = { 0 };
+	unsigned long long id = (unsigned long long)getpid() << 32 | 1, run = 0;
+	int fd = open("/proc/perfmgr/perf_ioctl", O_RDONLY | O_CLOEXEC);
+	int i, boost = 0, most = 0, first = boost_now();
+	char b[2048], *c;
+	long long next;
+
+#define FRAME(nr, a) (p.tid = getpid(), p.arg = (a), p.id = id, ioctl(fd, _IOC(1, 'g', nr, 40), &p))
+	check("fpsgo: frame file", fd >= 0 && sizeof(p) == 40);
+	snprintf(b, sizeof(b), "%d", getpid());
+	check("fpsgo: game known", put("/proc/game_opt/game_pid", b) > 0);
+	sleep(3);
+	get("/sys/kernel/fpsgo/xgf/xgf_record_trace_enable", b, sizeof(b));
+	check("fpsgo: takes the game", b[0] == '1');
+
+	next = now_us();
+	for (i = 0; i < 240; i++) {
+		FRAME(3, 1);
+		FRAME(3, 0);
+		while (now_us() < next + 10000)
+			;
+		FRAME(1, 1);
+		if (i < 3) {
+			/* After the first start, as FPSGO must know the thread */
+			p.arg = 1;
+			p.buf = id;
+			p.sf = 1;
+			p.id = getpid();
+			usleep(2000);
+			ioctl(fd, _IOC(1, 'g', 32, 40), &p);
+			usleep(2000);
+			p.buf = 0;
+		}
+		FRAME(1, 0);
+		next += 33333;
+		if (next > now_us())
+			usleep(next - now_us());
+		else
+			next = now_us();
+		boost = boost_now();
+		if (boost > most)
+			most = boost;
+	}
+	get("/sys/kernel/fpsgo/xgf/xgf_runtime", b, sizeof(b));
+	show("fpsgo runtime", b);
+	c = strstr(b, "cpu_runtime:");
+	check("fpsgo: CPU time of a frame", c && sscanf(c + 12, "%llu", &run) == 1 &&
+	      run > 5000000 && run < 33000000);
+	get("/sys/kernel/fpsgo/fstb/fstb_tfps_info", b, sizeof(b));
+	show("fpsgo target", b);
+	check("fpsgo: target of 30", !!strstr(b, "target_fps:30"));
+	get("/sys/kernel/fpsgo/fbt/fbt_info", b, sizeof(b));
+	show("fpsgo boost", b);
+	snprintf(b, sizeof(b), "before %d, most %d", first, most);
+	show("fpsgo thread", b);
+	check("fpsgo: boosts the thread", most > 1 && most > first);
+
+	check("fpsgo: game ends", put("/proc/game_opt/game_pid", "0") > 0);
+	sleep(3);
+	get("/sys/kernel/fpsgo/xgf/xgf_record_trace_enable", b, sizeof(b));
+	check("fpsgo: stops recording", b[0] == '0');
+	_exit(bad);
+}
+
 int main(void)
 {
 	char b[4096] = "";
-	int fd, n;
+	int fd, n, st = 1;
+	pid_t game = -1;
 
 	/* The same calls as Android's init, which stops if one fails */
 	n = mount("tmpfs", "/dev", "tmpfs", MS_NOSUID, "mode=0755");
@@ -518,9 +631,18 @@ int main(void)
 	check("enforcing request accepted", fd >= 0 && write(fd, "1", 1) == 1);
 	n = fd < 0 ? -1 : (int)pread(fd, b, 1, 0);
 	check("enforcing", n == 1 && b[0] == '1');
+	if (!access("/sys/module/lh7n_fake_cpufreq", F_OK)) {
+		game = fork();
+		if (!game) {
+			bad = 0;
+			game_test();
+		}
+	}
 	if (daily)
 		daily_usb_test();
 	else
 		usb_test();
+	if (game > 0)
+		check("fpsgo test", waitpid(game, &st, 0) == game && !st);
 	finish();
 }

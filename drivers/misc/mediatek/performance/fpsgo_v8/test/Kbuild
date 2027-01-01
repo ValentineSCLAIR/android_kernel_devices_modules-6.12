@@ -1,0 +1,3 @@
+# SPDX-License-Identifier: GPL-2.0
+# CPU speeds for the emulator, which has none. Never goes on the phone.
+obj-m += lh7n_fake_cpufreq.o

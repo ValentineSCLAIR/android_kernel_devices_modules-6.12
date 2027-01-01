@@ -84,6 +84,8 @@ oplus_bsp_frame_boost
 oplus_bsp_task_cpustats
 oplus_bsp_game_opt
 oplus_bsp_game_frame
+mtk_perf_ioctl
+mtk_fpsgo_v8
 oplus_bsp_cpufreq_health
 ua_cpu_ioctl
 oplus_binder_strategy
