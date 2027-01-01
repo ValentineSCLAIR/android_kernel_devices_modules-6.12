@@ -4,6 +4,8 @@
 #include <linux/init.h>
 #include <linux/interrupt.h>
 #include <linux/kernel_stat.h>
+#include <linux/math64.h>
+#include <linux/mutex.h>
 #include <linux/proc_fs.h>
 #include <linux/sched.h>
 #include <linux/sched/stat.h>
@@ -92,51 +94,73 @@ struct cpu_load_stat {
 };
 
 
-int ohm_get_cur_cpuload(bool ctrl)
+/* Shorter than this, the few ticks that fall into it decide the result */
+#define LOAD_MIN_NS	(200 * NSEC_PER_MSEC)
+/* After a longer break, the average says nothing about the present */
+#define LOAD_MAX_NS	(5 * NSEC_PER_SEC)
+
+static DEFINE_MUTEX(load_lock);
+static struct cpu_load_stat load_last;
+static u64 load_last_time;
+static int load_last_value;
+
+static void read_cpu_load(struct cpu_load_stat *stat)
 {
 	int i;
-	struct cpu_load_stat cpu_load = { 0, 0, 0, 0, 0, 0};
-	struct cpu_load_stat cpu_load_temp = { 0, 0, 0, 0, 0, 0};
-	clock_t ct_user, ct_system, ct_idle, ct_iowait, ct_irq, ct_softirq, load, sum = 0;
+
+	memset(stat, 0, sizeof(*stat));
+	/* All CPUs, so that one going offline does not turn the sums back */
+	for_each_possible_cpu(i) {
+		struct kernel_cpustat *kcs = &kcpustat_cpu(i);
+
+		stat->t_user += kcs->cpustat[CPUTIME_USER] + kcs->cpustat[CPUTIME_NICE];
+		stat->t_system += kcs->cpustat[CPUTIME_SYSTEM];
+		stat->t_idle += oplus_get_idle_time(kcs, i);
+		stat->t_iowait += get_iowait_time(kcs, i);
+		stat->t_irq += kcs->cpustat[CPUTIME_IRQ];
+		stat->t_softirq += kcs->cpustat[CPUTIME_SOFTIRQ];
+	}
+}
+
+static u64 load_diff(u64 now, u64 last)
+{
+	return now > last ? now - last : 0;
+}
+
+/* Load since the last call, in percent */
+int ohm_get_cur_cpuload(bool ctrl)
+{
+	struct cpu_load_stat now;
+	u64 age, idle, load, sum;
+	int ret;
 
 	if (!ctrl)
 		return 0;
 
-	for_each_online_cpu(i) {
-		struct kernel_cpustat *kcs = &kcpustat_cpu(i);
-
-		cpu_load_temp.t_user += kcpustat_cpu(i).cpustat[CPUTIME_USER];
-		cpu_load_temp.t_system += kcpustat_cpu(i).cpustat[CPUTIME_SYSTEM];
-		cpu_load_temp.t_idle += oplus_get_idle_time(kcs, i);
-		cpu_load_temp.t_iowait += get_iowait_time(kcs, i);
-		cpu_load_temp.t_irq += kcpustat_cpu(i).cpustat[CPUTIME_IRQ];
-		cpu_load_temp.t_softirq += kcpustat_cpu(i).cpustat[CPUTIME_SOFTIRQ];
-	}
-	msleep(25);
-	for_each_online_cpu(i) {
-		struct kernel_cpustat *kcs = &kcpustat_cpu(i);
-
-		cpu_load.t_user += kcpustat_cpu(i).cpustat[CPUTIME_USER];
-		cpu_load.t_system += kcpustat_cpu(i).cpustat[CPUTIME_SYSTEM];
-		cpu_load.t_idle += oplus_get_idle_time(kcs, i);
-		cpu_load.t_iowait += get_iowait_time(kcs, i);
-		cpu_load.t_irq += kcpustat_cpu(i).cpustat[CPUTIME_IRQ];
-		cpu_load.t_softirq += kcpustat_cpu(i).cpustat[CPUTIME_SOFTIRQ];
+	mutex_lock(&load_lock);
+	age = ktime_get_ns() - load_last_time;
+	if (load_last_time && age < LOAD_MIN_NS)
+		goto out;
+	if (!load_last_time || age > LOAD_MAX_NS) {
+		read_cpu_load(&load_last);
+		msleep(LOAD_MIN_NS / NSEC_PER_MSEC);
 	}
 
-	ct_user = nsec_to_clock_t(cpu_load.t_user) - nsec_to_clock_t(cpu_load_temp.t_user);
-	ct_system = nsec_to_clock_t(cpu_load.t_system) - nsec_to_clock_t(cpu_load_temp.t_system);
-	ct_idle = nsec_to_clock_t(cpu_load.t_idle) - nsec_to_clock_t(cpu_load_temp.t_idle);
-	ct_iowait = nsec_to_clock_t(cpu_load.t_iowait) - nsec_to_clock_t(cpu_load_temp.t_iowait);
-	ct_irq = nsec_to_clock_t(cpu_load.t_irq) - nsec_to_clock_t(cpu_load_temp.t_irq);
-	ct_softirq = nsec_to_clock_t(cpu_load.t_softirq) - nsec_to_clock_t(cpu_load_temp.t_softirq);
-
-	sum = ct_user + ct_system + ct_idle + ct_iowait + ct_irq + ct_softirq;
-	load = ct_user + ct_system + ct_iowait + ct_irq + ct_softirq;
-
-	if (sum == 0)
-		return 0;
-
-	return 100 * load / sum;
+	read_cpu_load(&now);
+	load_last_time = ktime_get_ns();
+	/* The CPU is free while it waits for storage */
+	idle = load_diff(now.t_idle, load_last.t_idle) +
+	       load_diff(now.t_iowait, load_last.t_iowait);
+	load = load_diff(now.t_user, load_last.t_user) +
+	       load_diff(now.t_system, load_last.t_system) +
+	       load_diff(now.t_irq, load_last.t_irq) +
+	       load_diff(now.t_softirq, load_last.t_softirq);
+	sum = load + idle;
+	load_last = now;
+	load_last_value = sum ? div64_u64(100 * load + sum / 2, sum) : 0;
+out:
+	ret = load_last_value;
+	mutex_unlock(&load_lock);
+	return ret;
 }
 EXPORT_SYMBOL(ohm_get_cur_cpuload);
