@@ -5,6 +5,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
@@ -457,6 +458,61 @@ static void show(const char *what, const char *text)
 		;
 }
 
+#define CPU0_FREQ "/sys/devices/system/cpu/cpufreq/policy0/"
+/* The highest and the lowest speed of CPU0 in this time */
+static void speeds(int ms, int busy, int *low, int *high)
+{
+	long long end = now_us() + ms * 1000LL;
+	char b[32];
+	int v;
+
+	*low = 1 << 30;
+	*high = 0;
+	while (now_us() < end) {
+		get(CPU0_FREQ "scaling_cur_freq", b, sizeof(b));
+		v = atoi(b);
+		if (v < *low)
+			*low = v;
+		if (v > *high)
+			*high = v;
+		if (!busy)
+			usleep(20000);
+	}
+}
+
+static void governor_test(void)
+{
+	unsigned long one = 1, all = ~0UL;
+	char b[128];
+	int i, low, high, idle;
+
+	for (i = 0; i < 5; i++) {
+		put(CPU0_FREQ "scaling_governor", "conservative");
+		if (put(CPU0_FREQ "scaling_governor", "sugov_ext") < 0)
+			break;
+	}
+	check("sugov_ext: can be picked again and again", i == 5);
+	check("sugov_ext: on the other CPUs",
+	      put("/sys/devices/system/cpu/cpufreq/policy1/scaling_governor", "sugov_ext") > 0);
+	check("sugov_ext: rate limits", put(CPU0_FREQ "sugov_ext/up_rate_limit_us", "1000") > 0 &&
+	      put(CPU0_FREQ "sugov_ext/down_rate_limit_us", "1000") > 0);
+	syscall(SYS_sched_setaffinity, 0, sizeof(one), &one);
+	speeds(2000, 0, &idle, &high);
+	speeds(1500, 1, &low, &high);
+	snprintf(b, sizeof(b), "idle %d, busy %d to %d", idle, low, high);
+	show("sugov_ext speeds", b);
+	check("sugov_ext: full speed under load", high == 2000000);
+	check("sugov_ext: slower when idle", idle > 0 && idle < 2000000);
+	put(CPU0_FREQ "scaling_max_freq", "1000000");
+	speeds(500, 1, &low, &high);
+	speeds(500, 1, &low, &high);
+	check("sugov_ext: keeps the limit", high == 1000000);
+	put(CPU0_FREQ "scaling_max_freq", "2000000");
+	speeds(1000, 1, &low, &high);
+	check("sugov_ext: full speed again", high == 2000000);
+	syscall(SYS_sched_setaffinity, 0, sizeof(all), &all);
+}
+
 /* A game that draws 30 frames a second, 10 ms of work each, and reports them
  * the way Android's libperfctl does */
 static void game_test(void)
@@ -664,6 +720,7 @@ int main(void)
 		game = fork();
 		if (!game) {
 			bad = 0;
+			governor_test();
 			game_test();
 		}
 	}

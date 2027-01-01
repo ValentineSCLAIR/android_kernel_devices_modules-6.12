@@ -55,7 +55,7 @@ jobs:
           rc=0
           # The modules built here replace the ones in the kernel download
           grep -vE '/(tran_touch|focaltech_noflash_common|misc/oplus)/' kernel/device-modules.symvers > base.symvers
-          for d in misc/oplus misc/oplus/sepolicy misc/oplus/cpu misc/oplus/mm misc/oplus/charger misc/oplus/health misc/mediatek/performance/perf_ioctl misc/mediatek/performance/fpsgo_v8 misc/mediatek/performance/fpsgo_v8/test input/touchscreen/tran_touch input/touchscreen/focaltech_noflash_common; do
+          for d in misc/oplus misc/oplus/sepolicy misc/oplus/cpu misc/oplus/mm misc/oplus/charger misc/oplus/health misc/mediatek/sched misc/mediatek/performance/perf_ioctl misc/mediatek/performance/fpsgo_v8 misc/mediatek/performance/fpsgo_v8/test input/touchscreen/tran_touch input/touchscreen/focaltech_noflash_common; do
             make -C $PWD/common O=$PWD/out ARCH=arm64 LLVM=1 -j$(nproc) -k KBUILD_MODPOST_WARN=1 KBUILD_EXTRA_SYMBOLS="$PWD/base.symvers $(ls $PWD/dm/drivers/misc/mediatek/performance/perf_ioctl/Module.symvers $PWD/dm/drivers/misc/oplus/cpu/Module.symvers $PWD/dm/drivers/input/touchscreen/tran_touch/Module.symvers 2>/dev/null | tr '\n' ' ')" M=$PWD/dm/drivers/$d modules > oplus.log 2>&1
             r=$?; [ $r = 0 ] || rc=$r; sed -i "s#$PWD/dm/drivers/$d/##g; s#$PWD/##g" oplus.log
             echo "exit code $r, $d, objects $(grep -c '  CC \[M\]' oplus.log)"
@@ -134,17 +134,17 @@ jobs:
               # The boot loader puts vendor_boot's LZ4 ramdisk directly in front
               mkdir -p v-$1/vendor-part; (cd v-$1; find . | cpio -o -H newc --quiet) | lz4 -l -q > $1.v; cat $1.v $1.rd > $1.all; rd=$1.all; ls -l $1.v $1.rd
             fi
-            timeout 400 qemu-system-aarch64 -M virt,gic-version=3 -cpu cortex-a76 -smp 2 -m 2048 \
+            timeout 400 qemu-system-aarch64 -M virt,gic-version=3 -cpu cortex-a76 -smp ${SMP:-2} -m 2048 \
               -nographic -no-reboot -net none -drive file=$1.img,format=raw,if=none,id=d -device virtio-blk-pci,drive=d -kernel kernel/Image -initrd $rd \
               -append "console=ttyAMA0 loglevel=7 panic=-1 ${MODE-androidboot.force_normal_boot=1} lh7n.map" < /dev/null > $1.log 2>&1 || echo "qemu exit $?"
           }
           if [ ${{ matrix.t }} = full ]; then
             # Everything that goes on the phone together; hybridswap replaces zram
-            L=full; SKIP_MODULES="$SKIP_MODULES zram" run full "$S2 lh7n_fake_cpufreq oplus_bsp_game_frame mtk_fpsgo_v8 oplus_zstdn oplus_bsp_hybridswap_zram oplus_sepolicy"
+            L=full; SKIP_MODULES="$SKIP_MODULES zram" run full "$S2 lh7n_fake_cpufreq cpufreq_sugov_ext oplus_bsp_game_frame mtk_fpsgo_v8 oplus_zstdn oplus_bsp_hybridswap_zram oplus_sepolicy"
             gh release upload lh7n-oplus out/init --clobber
           elif [ ${{ matrix.t }} = dlkm ]; then
             # The order with the modules split over vendor_boot and vendor_dlkm
-            L=dlkm; SPLIT=1 SKIP_MODULES="$SKIP_MODULES zram" run dlkm "$S2 lh7n_fake_cpufreq oplus_bsp_game_frame mtk_fpsgo_v8 oplus_zstdn oplus_bsp_hybridswap_zram oplus_sepolicy"
+            L=dlkm; SMP=4 SPLIT=1 SKIP_MODULES="$SKIP_MODULES zram" run dlkm "$S2 lh7n_fake_cpufreq cpufreq_sugov_ext oplus_bsp_game_frame mtk_fpsgo_v8 oplus_zstdn oplus_bsp_hybridswap_zram oplus_sepolicy"
           elif [ ${{ matrix.t }} = root ]; then
             gh release download lh7n-oplus -p kow.tar.gz && tar -xzf kow.tar.gz
             gh release download v3.3.2 -R tiann/KernelSU -p ksud-x86_64-unknown-linux-musl -O ksud && chmod +x ksud
@@ -164,7 +164,7 @@ jobs:
             grep -a 'ANDROID USB' daily.log; ! grep -a 'time limit' daily.log
           fi
           for i in $L; do
-            echo "== $i"; tr -d '\r' < $i.log | grep -E 'FAKE.*fpsgo|FAKE BAD|LH7N: RESULT .*(fpsgo|perf_ioctl|oplus|ua_cpu|horae|tran_touch|focaltech)|LH7N: (MODULES|RESULT (FAIL|HANG))|FAKE finished|Kernel panic|Internal error|Unable to handle|Unknown symbol|disagrees|BUG:|sched_assist' || true
+            echo "== $i"; tr -d '\r' < $i.log | grep -E 'FAKE.*(fpsgo|sugov)|FAKE BAD|LH7N: RESULT .*(fpsgo|sugov|perf_ioctl|oplus|ua_cpu|horae|tran_touch|focaltech)|LH7N: (MODULES|RESULT (FAIL|HANG))|FAKE finished|Kernel panic|Internal error|Unable to handle|Unknown symbol|disagrees|BUG:|sched_assist' || true
             echo "warnings $(grep -c 'WARNING:' $i.log)"; tr -d '\r' < $i.log | grep -E 'WARNING:' | head -8 || true
           done
           tar -czf lh7n-oplus-logs-${{ matrix.t }}.tar.gz *.log; gh release upload lh7n-oplus lh7n-oplus-logs-${{ matrix.t }}.tar.gz --clobber
@@ -176,7 +176,7 @@ jobs:
         run: |
           M=ko,kernel/modules,kernel/gki-modules,kernel/conn-modules
           # All modules of the phone, without the ones for tests
-          SPLIT=1 SKIP_MODULES=zram EXTRA_MODULES='oplus_hw_state oplus_chg_shell oplus_bsp_sched_assist oplus_bsp_schedinfo oplus_bsp_frame_boost oplus_bsp_task_cpustats oplus_bsp_game_opt oplus_bsp_game_frame mtk_fpsgo_v8 oplus_bsp_cpufreq_health ua_cpu_ioctl oplus_binder_strategy oplus_lh7n_info oplus_load_info oplus_zstdn oplus_bsp_hybridswap_zram oplus_sepolicy' python3 dm/bringup/mkboot.py out/init kernel/Image.gz $M pk
+          SPLIT=1 SKIP_MODULES=zram EXTRA_MODULES='oplus_hw_state oplus_chg_shell oplus_bsp_sched_assist oplus_bsp_schedinfo oplus_bsp_frame_boost oplus_bsp_task_cpustats oplus_bsp_game_opt cpufreq_sugov_ext oplus_bsp_game_frame mtk_fpsgo_v8 oplus_bsp_cpufreq_health ua_cpu_ioctl oplus_binder_strategy oplus_lh7n_info oplus_load_info oplus_zstdn oplus_bsp_hybridswap_zram oplus_sepolicy' python3 dm/bringup/mkboot.py out/init kernel/Image.gz $M pk
           mkdir -p st; for d in ${M//,/ }; do for f in $d/*.ko; do [ -e st/${f##*/} ] || cp $f st/; done; done
           sudo apt-get install -y -qq llvm attr >/dev/null; llvm-strip --strip-unneeded st/*.ko
           python3 dm/bringup/mkdlkm.py pk/modules.list st dl

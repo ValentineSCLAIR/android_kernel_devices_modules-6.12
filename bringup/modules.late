@@ -83,6 +83,7 @@ oplus_bsp_schedinfo
 oplus_bsp_frame_boost
 oplus_bsp_task_cpustats
 oplus_bsp_game_opt
+cpufreq_sugov_ext
 oplus_bsp_game_frame
 mtk_perf_ioctl
 mtk_fpsgo_v8
