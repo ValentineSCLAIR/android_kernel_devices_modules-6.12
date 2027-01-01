@@ -87,6 +87,7 @@ static const struct label labels[] = {
 	{ "sysfs", "/devices/system/cpu/cpu6/cpufreq_health", "sysfs_oplus_cpu_health" },
 	{ "sysfs", "/devices/virtual/oplus_chg", "sysfs_batteryinfo" },
 	{ "sysfs", "/devices/platform/charger/ADC_Charging_Current", "sysfs_vbus" },
+	{ "sysfs", "/devices/platform/charger/Charging_mode", "sysfs_vbus" },
 	{ "sysfs", "/devices/platform/1a000000.camisp_legacy/wakeup", "sysfs_wakeup" },
 };
 
