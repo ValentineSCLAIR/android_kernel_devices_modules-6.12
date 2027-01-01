@@ -176,7 +176,7 @@ jobs:
         run: |
           M=ko,kernel/modules,kernel/gki-modules,kernel/conn-modules
           # All modules of the phone, without the ones for tests
-          SPLIT=1 SKIP_MODULES=zram EXTRA_MODULES='oplus_hw_state oplus_chg_shell oplus_bsp_sched_assist oplus_bsp_schedinfo oplus_bsp_frame_boost oplus_bsp_task_cpustats oplus_bsp_game_opt oplus_bsp_game_frame oplus_bsp_cpufreq_health ua_cpu_ioctl oplus_binder_strategy oplus_lh7n_info oplus_load_info oplus_zstdn oplus_bsp_hybridswap_zram oplus_sepolicy' python3 dm/bringup/mkboot.py out/init kernel/Image.gz $M pk
+          SPLIT=1 SKIP_MODULES=zram EXTRA_MODULES='oplus_hw_state oplus_chg_shell oplus_bsp_sched_assist oplus_bsp_schedinfo oplus_bsp_frame_boost oplus_bsp_task_cpustats oplus_bsp_game_opt oplus_bsp_game_frame mtk_fpsgo_v8 oplus_bsp_cpufreq_health ua_cpu_ioctl oplus_binder_strategy oplus_lh7n_info oplus_load_info oplus_zstdn oplus_bsp_hybridswap_zram oplus_sepolicy' python3 dm/bringup/mkboot.py out/init kernel/Image.gz $M pk
           mkdir -p st; for d in ${M//,/ }; do for f in $d/*.ko; do [ -e st/${f##*/} ] || cp $f st/; done; done
           sudo apt-get install -y -qq llvm attr >/dev/null; llvm-strip --strip-unneeded st/*.ko
           python3 dm/bringup/mkdlkm.py pk/modules.list st dl
