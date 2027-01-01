@@ -1695,7 +1695,8 @@ struct wait_enable_info *fpsgo_search_and_add_wait_enable_info(int pid, int crea
 		return NULL;
 
 	iter->pid = pid;
-	iter->wait_cond = 0;
+	/* The first wait returns at once, as the answer may have changed before it */
+	iter->wait_cond = 1;
 	init_waitqueue_head(&iter->wait_q);
 
 	rb_link_node(&iter->entry, parent, p);

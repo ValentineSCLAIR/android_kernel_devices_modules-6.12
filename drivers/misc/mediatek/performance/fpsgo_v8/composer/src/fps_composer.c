@@ -510,6 +510,28 @@ static void fpsgo_com_set_policy_cmd(int cmd, int value, int tgid,
 	}
 }
 
+/*
+ * The ROM's library reports only the events asked for here, see
+ * fpsgo_ctrl2comp_get_receive_fw_info_enable(). Ask the game for all of them,
+ * the display for its timing and everyone else for nothing.
+ */
+#define FW_INFO_GAME	0x1ff
+#define FW_INFO_DISPLAY	(1 << 6 | 1 << 7)
+
+static int fw_info_game;
+
+static int fpsgo_com_fw_info(int tgid)
+{
+	int want = receive_fw_info_enable;
+	int game = READ_ONCE(fw_info_game);
+
+	if (game && tgid == game)
+		want |= FW_INFO_GAME;
+	else if (game && !strcmp(current->group_leader->comm, "surfaceflinger"))
+		want |= FW_INFO_DISPLAY;
+	return want;
+}
+
 /* Everything that a game draws itself with EGL or Vulkan and sends to the display */
 void fpsgo_com_set_game(int tgid, int on)
 {
@@ -520,6 +542,11 @@ void fpsgo_com_set_game(int tgid, int on)
 	fpsgo_com_set_policy_cmd(1, on ? 1 << NATIVE_WINDOW_API_EGL : BY_PID_DEFAULT_VAL,
 				 tgid, ts, on);
 	mutex_unlock(&fpsgo_com_policy_cmd_lock);
+
+	mutex_lock(&wait_enable_lock);
+	WRITE_ONCE(fw_info_game, on ? tgid : 0);
+	fpsgo_wake_up_all_wait_enable_info();
+	mutex_unlock(&wait_enable_lock);
 }
 
 static int fpsgo_com_check_frame_type(int tgid, int queue_SF, int api, int hwui)
@@ -596,7 +623,7 @@ int fpsgo_ctrl2comp_get_receive_fw_info_enable(void)
 	// VSYNC          = 6
 	// VSYNC_PERIOD   = 7
 	// PRODUCER_INFO  = 8
-	return receive_fw_info_enable;
+	return fpsgo_com_fw_info(current->tgid);
 }
 
 int fpsgo_ctrl2comp_wait_receive_fw_info_enable(int tgid, int *ret)
@@ -636,7 +663,7 @@ int fpsgo_ctrl2comp_wait_receive_fw_info_enable(int tgid, int *ret)
 	mutex_unlock(&wait_enable_lock);
 
 out:
-	return receive_fw_info_enable;
+	return fpsgo_com_fw_info(current->tgid);
 }
 
 static int fpsgo_com_update_buffer_info(int pid, int api, int queue_SF,
