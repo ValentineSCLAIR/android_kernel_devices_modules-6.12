@@ -65,6 +65,9 @@ void ttwu_multi_rt_info_hook(struct task_struct *task);
 bool rt_info_top_k_locked(int k, pid_t *pid);
 bool rt_info_top_k(int k, pid_t *pid);
 
+void render_wake_init(void);
+void render_wake_stat(struct task_struct *wakee);
+
 /*----------------------------- rt info end -----------------------------*/
 
 /*----------------------------- task util start -----------------------------*/

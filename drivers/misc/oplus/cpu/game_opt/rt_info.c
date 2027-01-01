@@ -153,6 +153,7 @@ static void try_to_wake_up_success_hook(void *unused, struct task_struct *task)
 
 	ui_assist_threads_wake_stat(task);
 	ttwu_multi_rt_info_hook(task);
+	render_wake_stat(task);
 
 	if (atomic_read(&have_valid_render_pid) == 0)
 		return;
@@ -700,6 +701,7 @@ int rt_info_init(void)
 	proc_create_data("rt_info", 0664, game_opt_dir, &rt_info_proc_ops, NULL);
 	proc_create_data("rt_num", 0444, game_opt_dir, &rt_num_proc_ops, NULL);
 	proc_create_data("sf_app_wakee_info", 0664, game_opt_dir, &sf_app_wakee_proc_ops, NULL);
+	render_wake_init();
 
 	return 0;
 }
