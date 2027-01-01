@@ -74,6 +74,7 @@ static unsigned int fake_get(unsigned int cpu)
 
 static struct cpufreq_driver fake = {
 	.name = "lh7n-fake",
+	.flags = CPUFREQ_HAVE_GOVERNOR_PER_POLICY,
 	.init = fake_init,
 	.verify = cpufreq_generic_frequency_table_verify,
 	.target_index = fake_target,
