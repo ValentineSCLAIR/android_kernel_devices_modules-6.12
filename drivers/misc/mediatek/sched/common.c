@@ -124,7 +124,7 @@ void parse_eas_data(struct eas_info *info)
 	struct device_node *dn = NULL;
 	int ret;
 
-	dn = of_find_node_by_name(NULL, EAS_NODE_NAME);
+	dn = of_find_compatible_node(NULL, NULL, EAS_NODE_COMPATIBLE);
 	if (dn) {
 		ret = of_property_read_u32(dn, EAS_PROP_CSRAM, &info->csram_base);
 		ret |= of_property_read_u32(dn, EAS_PROP_OFFS_CAP, &info->offs_cap);

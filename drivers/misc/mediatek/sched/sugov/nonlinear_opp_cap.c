@@ -1255,7 +1255,7 @@ static unsigned long get_freq_based_cost(int j, unsigned long cost, struct em_pe
 	u64 fmax = (u64) pd->em_table->state[pd_info->nr_caps - 1].frequency;
 	int ret=0;
 
-	dn = of_find_node_by_name(NULL, "eas-info");
+	dn = of_find_compatible_node(NULL, NULL, EAS_NODE_COMPATIBLE);
 	if (dn) {
 		ret = of_property_read_u32(dn, "freq-based-cost", &use_freq_cost);
 		if (ret)

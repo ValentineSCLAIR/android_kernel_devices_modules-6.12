@@ -35,7 +35,7 @@ int init_sched_ctrl(void)
 	int ret = 0;
 	int legacy_api_support = 0;
 
-	eas_node = of_find_node_by_name(NULL, "eas-info");
+	eas_node = of_find_compatible_node(NULL, NULL, "mediatek,eas-info");
 	if (eas_node == NULL) {
 		pr_info("failed to find node @ %s\n", __func__);
 	} else {
@@ -47,6 +47,10 @@ int init_sched_ctrl(void)
 		ret = of_property_read_u32(eas_node, "legacy-api-support", &legacy_api_support);
 		if (ret < 0)
 			pr_info("no legacy-api-support err_code=%d %s\n", ret,  __func__);
+		/* Older device trees only have the table; gearless can't read it */
+		if (!IS_ENABLED(CONFIG_MTK_GEARLESS_SUPPORT) &&
+		    of_property_present(eas_node, "offs-cap"))
+			legacy_api_support = 1;
 		if (legacy_api_support)
 			_legacy_api_support = true;
 		pr_info("legacy_api_support = %d %s\n", _legacy_api_support,  __func__);
