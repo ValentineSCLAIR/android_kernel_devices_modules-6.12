@@ -25,11 +25,13 @@ static struct thread_wake_info ui_assist_threads[MAX_UI_ASSIST_NUM];
 
 static struct task_struct *game_leader = NULL;
 pid_t game_pid = -1;
+EXPORT_SYMBOL_GPL(game_pid);
 static int child_num;
 static u64 window_start;
 
 static DEFINE_RAW_SPINLOCK(g_lock);
 atomic_t have_valid_game_pid = ATOMIC_INIT(0);
+EXPORT_SYMBOL_GPL(have_valid_game_pid);
 atomic_t need_cnt_ui_assist = ATOMIC_INIT(0);
 
 static ssize_t game_pid_proc_write(struct file *file, const char __user *buf, size_t count, loff_t *ppos)

@@ -83,10 +83,12 @@ enum ED_BOOST_TYPE {
 	ED_BOOST_EDB = (1 << 0),
 	ED_BOOST_RML = (1 << 1), /* frame drop Release Max frequency Limits */
 	ED_BOOST_FST = (1 << 2),
-	ED_BOOST_FLT = (1 << 3)
+	ED_BOOST_FLT = (1 << 3),
+	ED_BOOST_FRAME = (1 << 4) /* from game_frame */
 };
 
 void ed_freq_boost_request(unsigned int boost_type);
+void game_opt_frame_boost(bool on);
 void ed_render_wakeup_times_stat(struct task_struct *task);
 void ed_set_render_task(struct task_struct *render_task);
 /*----------------------------- early detect end -----------------------------*/

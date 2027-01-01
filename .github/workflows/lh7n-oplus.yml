@@ -135,15 +135,15 @@ jobs:
           }
           if [ ${{ matrix.t }} = full ]; then
             # Everything that goes on the phone together; hybridswap replaces zram
-            L=full; SKIP_MODULES="$SKIP_MODULES zram" run full "$S2 oplus_zstdn oplus_bsp_hybridswap_zram oplus_sepolicy"
+            L=full; SKIP_MODULES="$SKIP_MODULES zram" run full "$S2 oplus_bsp_game_frame oplus_zstdn oplus_bsp_hybridswap_zram oplus_sepolicy"
             gh release upload lh7n-oplus out/init --clobber
           elif [ ${{ matrix.t }} = dlkm ]; then
             # The order with the modules split over vendor_boot and vendor_dlkm
-            L=dlkm; SPLIT=1 SKIP_MODULES="$SKIP_MODULES zram" run dlkm "$S2 oplus_zstdn oplus_bsp_hybridswap_zram oplus_sepolicy"
+            L=dlkm; SPLIT=1 SKIP_MODULES="$SKIP_MODULES zram" run dlkm "$S2 oplus_bsp_game_frame oplus_zstdn oplus_bsp_hybridswap_zram oplus_sepolicy"
           elif [ ${{ matrix.t }} = root ]; then
             gh release download lh7n-oplus -p kow.tar.gz && tar -xzf kow.tar.gz
             gh release download v3.3.2 -R tiann/KernelSU -p ksud-x86_64-unknown-linux-musl -O ksud && chmod +x ksud
-            L='root rootzstd'; SKIP_MODULES="$SKIP_MODULES zram"; for i in $L; do run $i "$S2 oplus_zstdn oplus_bsp_hybridswap_zram oplus_sepolicy" & done; wait
+            L='root rootzstd'; SKIP_MODULES="$SKIP_MODULES zram"; for i in $L; do run $i "$S2 oplus_bsp_game_frame oplus_zstdn oplus_bsp_hybridswap_zram oplus_sepolicy" & done; wait
             for i in $L; do grep -a -iE 'initramfs|rootfs image' $i.log | head -5; done
             for i in $L; do echo "== KernelSU, $i"; tr -d '\r' < $i.log | grep -a -iE 'ksuinit|kernelsu|CFI failure|Cannot (load|find)' | cut -c1-200 | head -45 || true; done
           else
@@ -170,7 +170,7 @@ jobs:
         run: |
           M=ko,kernel/modules,kernel/gki-modules,kernel/conn-modules
           # All modules of the phone, without the ones for tests
-          SPLIT=1 SKIP_MODULES=zram EXTRA_MODULES='oplus_hw_state oplus_chg_shell oplus_bsp_sched_assist oplus_bsp_schedinfo oplus_bsp_frame_boost oplus_bsp_task_cpustats oplus_bsp_game_opt oplus_bsp_cpufreq_health ua_cpu_ioctl oplus_binder_strategy oplus_lh7n_info oplus_load_info oplus_zstdn oplus_bsp_hybridswap_zram oplus_sepolicy' python3 dm/bringup/mkboot.py out/init kernel/Image.gz $M pk
+          SPLIT=1 SKIP_MODULES=zram EXTRA_MODULES='oplus_hw_state oplus_chg_shell oplus_bsp_sched_assist oplus_bsp_schedinfo oplus_bsp_frame_boost oplus_bsp_task_cpustats oplus_bsp_game_opt oplus_bsp_game_frame oplus_bsp_cpufreq_health ua_cpu_ioctl oplus_binder_strategy oplus_lh7n_info oplus_load_info oplus_zstdn oplus_bsp_hybridswap_zram oplus_sepolicy' python3 dm/bringup/mkboot.py out/init kernel/Image.gz $M pk
           mkdir -p st; for d in ${M//,/ }; do for f in $d/*.ko; do [ -e st/${f##*/} ] || cp $f st/; done; done
           sudo apt-get install -y -qq llvm attr >/dev/null; llvm-strip --strip-unneeded st/*.ko
           python3 dm/bringup/mkdlkm.py pk/modules.list st dl

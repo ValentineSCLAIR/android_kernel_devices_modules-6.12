@@ -13,6 +13,8 @@
 #include <linux/seq_file.h>
 #include <linux/proc_fs.h>
 
+#include <linux/module.h>
+
 #include "game_ctrl.h"
 
 
@@ -54,6 +56,10 @@ static bool disable_cpufreq_limit = false;
 static bool timeout_release_cpufreq_limit = false;
 static unsigned int ed_boost_type = ED_BOOST_NONE;
 static DEFINE_MUTEX(g_mutex);
+
+/* Lowest speed during a frame boost, in percent of the highest one */
+static unsigned int frame_boost_pct = 85;
+module_param(frame_boost_pct, uint, 0644);
 
 /*
  * This is a safeguard mechanism.
@@ -272,6 +278,13 @@ static void __ed_freq_boost_request(void)
 			flt_min = per_cpu(flt_cpu_stats, cpu).min;
 			final_min = max(final_min, flt_min);
 		}
+		if (ed_boost_type & ED_BOOST_FRAME) {
+			unsigned int frame_min = policy.cpuinfo.max_freq / 100 * min(frame_boost_pct, 100U);
+
+			/* Stays below the limits that the game service sets when it gets hot */
+			frame_min = min(frame_min, per_cpu(gpa_cpu_stats, cpu).max);
+			final_min = max(final_min, frame_min);
+		}
 		ctb_min = per_cpu(ctb_cpu_stats, cpu).min;
 		final_min = max(final_min, ctb_min);
 		htb_min = per_cpu(htb_cpu_stats, cpu).min;
@@ -339,6 +352,34 @@ void ed_freq_boost_request(unsigned int boost_type)
 unlock:
 	mutex_unlock(&g_mutex);
 }
+
+void game_opt_frame_boost(bool on)
+{
+	unsigned int old;
+
+	if (atomic_read(&ready_for_freq_updates) == 0)
+		return;
+
+	mutex_lock(&g_mutex);
+
+	old = ed_boost_type;
+	if (on)
+		ed_boost_type |= ED_BOOST_FRAME;
+	else
+		ed_boost_type &= ~ED_BOOST_FRAME;
+
+	if (ed_boost_type == old || disable_cpufreq_limit)
+		goto unlock;
+
+	/* Without any boost left this goes back to what the game service asked for */
+	__ed_freq_boost_request();
+
+	systrace_c_printk("ed_cpufreq_boost", ed_boost_type);
+
+unlock:
+	mutex_unlock(&g_mutex);
+}
+EXPORT_SYMBOL_GPL(game_opt_frame_boost);
 
 void ch_freq_boost_request(cpumask_var_t control_cpumask, enum CH_BOOST_ACTION action)
 {

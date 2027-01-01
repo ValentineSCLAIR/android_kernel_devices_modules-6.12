@@ -24,6 +24,7 @@
 #include "rwsem_opt.h"
 
 struct proc_dir_entry *game_opt_dir = NULL;
+EXPORT_SYMBOL_GPL(game_opt_dir);
 struct proc_dir_entry *early_detect_dir = NULL;
 struct proc_dir_entry *critical_heavy_boost_dir = NULL;
 struct proc_dir_entry *multi_task_dir = NULL;
