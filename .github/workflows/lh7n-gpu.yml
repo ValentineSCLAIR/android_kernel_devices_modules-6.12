@@ -23,7 +23,7 @@ jobs:
           path: dm
       - name: Tools
         run: |
-          (sudo apt-get update -qq && sudo apt-get install -y -qq clang lld llvm bc bison flex libelf-dev libssl-dev) &
+          (sudo apt-get update -qq && sudo apt-get install -y -qq clang lld llvm bc bison flex libelf-dev dwarves libssl-dev) &
           (git init -q common && git -C common fetch -q --depth 1 "$COMMON_URL" "$COMMON_SHA" && git -C common checkout -q FETCH_HEAD) &
           (mkdir -p kernel out && gh release download lh7n-ci -p lh7n-kernel.tar.gz && tar -xzf lh7n-kernel.tar.gz -C kernel) &
           wait
@@ -32,6 +32,8 @@ jobs:
           echo "MK=make -C $PWD/common O=$PWD/out ARCH=arm64 LLVM=1 -j$(nproc)" >> $GITHUB_ENV
           cp kernel/.config out/.config; cp kernel/Module.symvers out/
           make -s -C common O=$PWD/out ARCH=arm64 LLVM=1 -j$(nproc) olddefconfig modules_prepare
+          # Same options, or the modules get other structure layouts than the kernel
+          diff <(grep -E '^CONFIG_' kernel/.config | grep -vE '_VERSION=|_VERSION_TEXT=') <(grep -E '^CONFIG_' out/.config | grep -vE '_VERSION=|_VERSION_TEXT=')
       - name: Mali
         run: |
           set +e

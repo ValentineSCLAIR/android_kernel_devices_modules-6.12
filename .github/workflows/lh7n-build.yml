@@ -46,7 +46,7 @@ jobs:
     timeout-minutes: 240
     env:
       CCACHE_DIR: /home/runner/.ccache
-      CCACHE_MAXSIZE: 4G
+      CCACHE_MAXSIZE: 5G
       CCACHE_COMPILERCHECK: content
     steps:
       - uses: actions/checkout@v4
@@ -55,7 +55,10 @@ jobs:
       - name: Tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq clang lld llvm ccache bc bison flex libelf-dev libssl-dev cpio
+          sudo apt-get install -y -qq clang lld llvm ccache bc bison flex libelf-dev libssl-dev cpio dwarves
+          # Room for the kernel's debug info, which BTF is made from
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo fallocate -l 10G /swap-btf && sudo chmod 600 /swap-btf && sudo mkswap /swap-btf >/dev/null && sudo swapon /swap-btf
           clang --version | head -1; nproc; free -g; df -h .
       - uses: actions/cache/restore@v4
         with:
@@ -76,8 +79,10 @@ jobs:
         run: |
           echo "MK=make -C $PWD/common O=$PWD/out ARCH=arm64 LLVM=1 KBUILD_BUILD_USER=lh7n KBUILD_BUILD_HOST=ci -j$(nproc)" >> $GITHUB_ENV
           make -s -C common O=$PWD/out ARCH=arm64 LLVM=1 gki_defconfig
-          # No debug info/BTF: it does not fit the runner's disk and memory
-          common/scripts/config --file out/.config -d DEBUG_INFO_DWARF5 -d DEBUG_INFO_BTF -e DEBUG_INFO_NONE
+          # BTF must stay on: without it SCHED_CLASS_EXT is dropped, task_struct gets another
+          # layout than GKI's, and modules built for GKI (KernelSU) read the wrong fields.
+          # The symbol versions still come from the source, that needs no debug info in our modules
+          common/scripts/config --file out/.config -d GENDWARFKSYMS -e GENKSYMS
           # Extra modules only, the kernel image stays GKI. USB_DUMMY_HCD is for the QEMU test
           common/scripts/config --file out/.config -m NOP_USB_XCEIV -m SYSCON_REBOOT_MODE -m USB_DUMMY_HCD
           # GKI leaves the Wi-Fi layer to the vendor; same settings as mgk_64_k612_defconfig
@@ -89,12 +94,21 @@ jobs:
           make -s -C common O=$PWD/out ARCH=arm64 LLVM=1 olddefconfig
           for c in NOP_USB_XCEIV SYSCON_REBOOT_MODE USB_DUMMY_HCD CFG80211; do grep -q "^CONFIG_$c=m" out/.config || { echo "$c is not a module"; exit 1; }; done
           grep -q '^CONFIG_CFI_ICALL_NORMALIZE_INTEGERS=y' out/.config || { echo 'CFI type codes differ from GKI'; exit 1; }
-          grep -E '^CONFIG_(RUST|CFI_[A-Z_]*|MODVERSIONS|MODULE_SIG[A-Z_]*|LTO[A-Z_]*|DEBUG_INFO[A-Z_0-9]*|TRIM_UNUSED_KSYMS|LOCALVERSION)=' out/.config || true
+          # Nothing else of GKI may get lost. The options left out here need Rust or are set above
+          grep '^CONFIG_' common/arch/arm64/configs/gki_defconfig | sort | comm -23 - <(sort out/.config) | grep -vE '^CONFIG_(RUST|RUST_INLINE_HELPERS|ANDROID_BINDER_IPC_RUST|ANDROID_WRAPFD|ANDROID_WRAPFD_KUNIT_TEST|ASHMEM|LOCALVERSION|GENDWARFKSYMS|DEBUG_INFO_COMPRESSED_ZSTD)=' > lost.txt || true
+          [ ! -s lost.txt ] || { echo 'GKI options that got lost:'; cat lost.txt; exit 1; }
+          grep -E '^CONFIG_(RUST|SCHED_CLASS_EXT|PAHOLE_VERSION|CFI_[A-Z_]*|MODVERSIONS|MODULE_SIG[A-Z_]*|LTO[A-Z_]*|DEBUG_INFO[A-Z_0-9]*|TRIM_UNUSED_KSYMS|LOCALVERSION)=' out/.config || true
       - name: Kernel image
         run: |
           set -o pipefail
           $MK CC="ccache clang" Image Image.gz modules 2>&1 | tee kernel.log | grep -vE '^  (CC|AS|AR|LD|HOSTCC|GEN|UPD|SYSHDR|WRAP|CHK|CALL|OBJCOPY|CC \[M\]|LD \[M\]) ' || { grep -nE 'error:|Error [0-9]' kernel.log | head -40; exit 1; }
           cat out/include/config/kernel.release
+          df -h . | tail -1; ls -l out/arch/arm64/boot/Image*
+          # The position in official android16-6.12 kernels
+          pahole -C task_struct out/vmlinux | grep -E '\s(pid|tgid|cred|comm)(\[|;)' | tee pid.txt
+          grep -qE '\spid;.*/\* +1800 +4 ' pid.txt || { echo 'task_struct differs from GKI'; exit 1; }
+          # The drivers need no debug info and no BTF of their own
+          mv out/vmlinux vmlinux.done; echo KCFLAGS=-g0 >> $GITHUB_ENV
       - name: Device modules
         run: |
           set +e
@@ -124,7 +138,7 @@ jobs:
           cp out/arch/arm64/boot/Image* out/.config out/Module.symvers kernel.log modules.log mali.log conn.log pkg/ 2>/dev/null || true
           find dm -name '*.ko' -exec cp -t pkg/modules {} + 2>/dev/null || true
           find out -name '*.ko' -exec cp -t pkg/gki-modules {} + 2>/dev/null || true
-          llvm-strip --strip-debug pkg/modules/*.ko 2>/dev/null || true
+          for k in pkg/modules/*.ko pkg/gki-modules/*.ko; do llvm-objcopy --strip-debug -R .BTF -R .BTF.base $k || true; done
           ccache -s | head -8
       - name: Upload
         if: ${{ !cancelled() }}
