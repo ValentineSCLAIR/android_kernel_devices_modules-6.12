@@ -1931,16 +1931,20 @@ static int mtk_iommu_map(struct iommu_domain *domain, unsigned long iova,
 
 	/* retry if atomic alloc memory fail, most wait 4ms at atomic or 64ms at normal. */
 	while (ret == -ENOMEM && (gfp & GFP_ATOMIC) != 0 && retry_count < 8) {
+		/* Pages before the failure are mapped already: go on after them */
+		size_t done = *mapped;
+		size_t left = pgcount - done / pgsize;
+
 		pr_info("%s, retry map alloc memory %d\n", __func__, retry_count + 1);
 		if (in_atomic() || irqs_disabled() || in_interrupt()) {
-			ret = dom->iop->map_pages(dom->iop, iova, paddr, pgsize, pgcount, prot,
-					gfp, mapped);
+			ret = dom->iop->map_pages(dom->iop, iova + done, paddr + done,
+					pgsize, left, prot, gfp, mapped);
 		} else {
 			/* if not in atomic ctx, wait memory reclaim. */
 			gfp_t ignore_atomic = (gfp & ~GFP_ATOMIC) | GFP_KERNEL;
 
-			ret = dom->iop->map_pages(dom->iop, iova, paddr, pgsize, pgcount, prot,
-					ignore_atomic, mapped);
+			ret = dom->iop->map_pages(dom->iop, iova + done, paddr + done,
+					pgsize, left, prot, ignore_atomic, mapped);
 		}
 		if (ret == -ENOMEM) {
 			retry_count++;
