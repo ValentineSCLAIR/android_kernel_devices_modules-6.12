@@ -109,7 +109,7 @@ jobs:
           aarch64-linux-gnu-gcc -static -O2 -o fake/init.android dm/bringup/fakeinit.c
           echo 60 > fake/lh7n/android; printf new-copy > fake/lh7n/thermal_core
           # Hardware that QEMU lacks and that only costs time
-          export SKIP_MODULES='mcDrvModule ccci_util_lib ccci_auxadc rps_perf ccmni mtk_mdpm ccci_md_all ccci_ccif ccci_dpmaif btif_drv wmt_drv wmt_chrdev_wifi wlan_drv_gen4m_6789 bt_drv_connac1x gps_drv_stp gps_pwr snd_soc_fs1599 mtk_sp_spk_amp snd_soc_mt6366 mt6358_accdet snd_soc_mtk_common snd_soc_mt6789_afe mt6789_mt6366 tran_fp'
+          export SKIP_MODULES='mtk_lpm_plat_v1 mcDrvModule ccci_util_lib ccci_auxadc rps_perf ccmni mtk_mdpm ccci_md_all ccci_ccif ccci_dpmaif btif_drv wmt_drv wmt_chrdev_wifi wlan_drv_gen4m_6789 bt_drv_connac1x gps_drv_stp gps_pwr snd_soc_fs1599 mtk_sp_spk_amp snd_soc_mt6366 mt6358_accdet snd_soc_mtk_common snd_soc_mt6789_afe mt6789_mt6366 tran_fp'
           T='lh7n_permissive lh7n_guard virtio_pci virtio_blk dummy_hcd cdc_acm'
           S1='oplus_hw_state oplus_chg_shell'
           S2="$S1 oplus_bsp_sched_assist oplus_bsp_schedinfo oplus_bsp_frame_boost oplus_bsp_task_cpustats oplus_bsp_game_opt oplus_bsp_cpufreq_health ua_cpu_ioctl oplus_binder_strategy oplus_lh7n_info"
@@ -191,7 +191,7 @@ jobs:
           cp vendor_dlkm.img bad.img; printf X | dd of=bad.img bs=1 seek=4000000 conv=notrunc status=none; ! cmp -s bad.img vendor_dlkm.img
           DLKM=vendor_dlkm.img python3 dm/bringup/mktestdisk.py f1.img; DLKM=bad.img python3 dm/bringup/mktestdisk.py f2.img
           sha256sum f1.img f2.img > f.sum
-          export SKIP_MODULES='mcDrvModule ccci_util_lib ccci_auxadc rps_perf ccmni mtk_mdpm ccci_md_all ccci_ccif ccci_dpmaif btif_drv wmt_drv wmt_chrdev_wifi wlan_drv_gen4m_6789 bt_drv_connac1x gps_drv_stp gps_pwr snd_soc_fs1599 mtk_sp_spk_amp snd_soc_mt6366 mt6358_accdet snd_soc_mtk_common snd_soc_mt6789_afe mt6789_mt6366 tran_fp zram'
+          export SKIP_MODULES='mtk_lpm_plat_v1 mcDrvModule ccci_util_lib ccci_auxadc rps_perf ccmni mtk_mdpm ccci_md_all ccci_ccif ccci_dpmaif btif_drv wmt_drv wmt_chrdev_wifi wlan_drv_gen4m_6789 bt_drv_connac1x gps_drv_stp gps_pwr snd_soc_fs1599 mtk_sp_spk_amp snd_soc_mt6366 mt6358_accdet snd_soc_mtk_common snd_soc_mt6789_afe mt6789_mt6366 tran_fp zram'
           for i in f1 f2; do
             SPLIT=1 DLKM=vendor_dlkm.img TREES=dm/bringup/android,$i EXTRA_MODULES='lh7n_permissive lh7n_guard virtio_pci virtio_blk dummy_hcd cdc_acm oplus_hw_state oplus_chg_shell oplus_sepolicy' python3 dm/bringup/mkboot.py out/init kernel/Image.gz ko,kernel/modules,kernel/gki-modules,kernel/conn-modules q-$i
             timeout 300 qemu-system-aarch64 -M virt,gic-version=3 -cpu cortex-a76 -smp 2 -m 2048 \
@@ -210,7 +210,7 @@ jobs:
           S=dm/drivers/misc/oplus/sepolicy/test
           mkdir -p sp fakesp/lh7n && aarch64-linux-gnu-gcc -static -O2 -Wall -o sp/init $S/sepoltest.c
           secilc -m -G -c 30 -o fakesp/lh7n/policy -f /dev/null $S/policy.cil
-          TREES=fakesp SKIP_MODULES='mcDrvModule ccci_util_lib ccci_auxadc rps_perf ccmni mtk_mdpm ccci_md_all ccci_ccif ccci_dpmaif btif_drv wmt_drv wmt_chrdev_wifi wlan_drv_gen4m_6789 bt_drv_connac1x gps_drv_stp gps_pwr snd_soc_fs1599 mtk_sp_spk_amp snd_soc_mt6366 mt6358_accdet snd_soc_mtk_common snd_soc_mt6789_afe mt6789_mt6366 tran_fp' \
+          TREES=fakesp SKIP_MODULES='mtk_lpm_plat_v1 mcDrvModule ccci_util_lib ccci_auxadc rps_perf ccmni mtk_mdpm ccci_md_all ccci_ccif ccci_dpmaif btif_drv wmt_drv wmt_chrdev_wifi wlan_drv_gen4m_6789 bt_drv_connac1x gps_drv_stp gps_pwr snd_soc_fs1599 mtk_sp_spk_amp snd_soc_mt6366 mt6358_accdet snd_soc_mtk_common snd_soc_mt6789_afe mt6789_mt6366 tran_fp' \
             EXTRA_MODULES='oplus_hw_state oplus_chg_shell oplus_bsp_sched_assist oplus_bsp_schedinfo oplus_bsp_frame_boost ua_cpu_ioctl oplus_lh7n_info oplus_sepolicy' python3 dm/bringup/mkboot.py sp/init kernel/Image.gz ko,kernel/modules,kernel/gki-modules,kernel/conn-modules sp/out
           timeout 200 qemu-system-aarch64 -M virt,gic-version=3 -cpu cortex-a76 -smp 4 -m 2048 -nographic -no-reboot -net none -kernel kernel/Image -initrd sp/out/ramdisk.lz4 \
             -append "console=ttyAMA0 loglevel=7 panic=-1" < /dev/null > sepol.log 2>&1 || echo "qemu exit $?"
@@ -222,7 +222,7 @@ jobs:
         run: |
           mkdir -p sw && aarch64-linux-gnu-gcc -static -O2 -Wall -o sw/init dm/drivers/misc/oplus/mm/test/swaptest.c
           truncate -s 1G eswap.img
-          SKIP_MODULES=zram EXTRA_MODULES='virtio_pci virtio_blk oplus_zstdn oplus_bsp_hybridswap_zram' python3 dm/bringup/mkboot.py sw/init kernel/Image.gz ko,kernel/modules,kernel/gki-modules,kernel/conn-modules sw/out
+          SKIP_MODULES='zram mtk_lpm_plat_v1' EXTRA_MODULES='virtio_pci virtio_blk oplus_zstdn oplus_bsp_hybridswap_zram' python3 dm/bringup/mkboot.py sw/init kernel/Image.gz ko,kernel/modules,kernel/gki-modules,kernel/conn-modules sw/out
           q="qemu-system-aarch64 -M virt,gic-version=3 -cpu cortex-a76 -smp 2 -m 768 -nographic -no-reboot -net none -kernel kernel/Image -initrd sw/out/ramdisk.lz4"
           timeout 420 $q -append "console=ttyAMA0 loglevel=5 panic=-1 swaptest=zstdn" < /dev/null > zstdn.log 2>&1 &
           timeout 600 $q -drive file=eswap.img,format=raw,if=none,id=d,cache=unsafe -device virtio-blk-pci,drive=d \
