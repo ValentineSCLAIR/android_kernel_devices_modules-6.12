@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-2.0
 # Takes the frame events of Android for FPSGO
-ccflags-y += -I$(src)/../fpsgo_v8/base/include
+ccflags-y += -I$(src)/../fpsgo_v8/base/include -DCONFIG_MTK_FPSGO_V8=1
 obj-m += mtk_perf_ioctl.o
 mtk_perf_ioctl-y := perf_ioctl.o
