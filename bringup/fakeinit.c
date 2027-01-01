@@ -464,9 +464,10 @@ static void game_test(void)
 	struct { unsigned int tid, arg; unsigned long long buf, frame; int sf; unsigned long long id; } p = { 0 };
 	unsigned long long id = (unsigned long long)getpid() << 32 | 1, run = 0;
 	int fd = open("/proc/perfmgr/perf_ioctl", O_RDONLY | O_CLOEXEC);
-	int i, boost = 0, most = 0, first = boost_now();
-	char b[2048], *c;
-	long long next;
+	int i, n, v, peak, late, most = 0, first = boost_now();
+	int count[2][5] = { 0 }, ontime = 0, high = 0;	/* [after 2 s][level] */
+	char b[2048], list[700] = "", *c;
+	long long next, t;
 
 #define FRAME(nr, a) (p.tid = getpid(), p.arg = (a), p.id = id, ioctl(fd, _IOC(1, 'g', nr, 40), &p))
 	check("fpsgo: frame file", fd >= 0 && sizeof(p) == 40);
@@ -480,8 +481,12 @@ static void game_test(void)
 	for (i = 0; i < 240; i++) {
 		FRAME(3, 1);
 		FRAME(3, 0);
-		while (now_us() < next + 10000)
-			;
+		peak = boost_now();
+		while (now_us() < next + 10000) {
+			v = boost_now();
+			if (v > peak)
+				peak = v;
+		}
 		FRAME(1, 1);
 		if (i < 3) {
 			/* After the first start, as FPSGO must know the thread */
@@ -495,14 +500,27 @@ static void game_test(void)
 			p.buf = 0;
 		}
 		FRAME(1, 0);
+		/* The emulator can stall; then a rescue is right */
+		t = now_us() - next;
+		late = t > 15000;
 		next += 33333;
 		if (next > now_us())
 			usleep(next - now_us());
 		else
 			next = now_us();
-		boost = boost_now();
-		if (boost > most)
-			most = boost;
+		v = boost_now();
+		if (v > peak)
+			peak = v;
+		if (peak > most)
+			most = peak;
+		count[i >= 60][peak <= 1 ? 0 : peak <= 400 ? 1 : peak <= 700 ? 2 : peak < 1000 ? 3 : 4]++;
+		if (i >= 60 && !late) {
+			ontime++;
+			high += peak > 700;
+		}
+		n = strlen(list);
+		if (peak > 700 && n < (int)sizeof(list) - 40)
+			snprintf(list + n, sizeof(list) - n, " %d:%d/%lld%s", i, peak, t / 1000, late ? "late" : "");
 	}
 	get("/sys/kernel/fpsgo/xgf/xgf_runtime", b, sizeof(b));
 	show("fpsgo runtime", b);
@@ -517,6 +535,17 @@ static void game_test(void)
 	snprintf(b, sizeof(b), "before %d, most %d", first, most);
 	show("fpsgo thread", b);
 	check("fpsgo: boosts the thread", most > 1 && most > first);
+	for (i = 0; i < 2; i++) {
+		snprintf(b, sizeof(b), "%s: none %d, to 400 %d, to 700 %d, to 999 %d, full %d",
+			 i ? "later frames" : "first 60 frames", count[i][0], count[i][1],
+			 count[i][2], count[i][3], count[i][4]);
+		show("fpsgo levels", b);
+	}
+	show("fpsgo high frames (frame:boost/ms)", list);
+	snprintf(b, sizeof(b), "%d of %d", high, ontime);
+	show("fpsgo high without a reason", b);
+	/* 10 ms of work in 33 ms needs about 300 */
+	check("fpsgo: light game stays low", ontime > 90 && high * 20 <= ontime);
 
 	check("fpsgo: game ends", put("/proc/game_opt/game_pid", "0") > 0);
 	sleep(3);
