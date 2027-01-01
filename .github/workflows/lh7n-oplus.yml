@@ -35,6 +35,9 @@ jobs:
             drivers/misc/mediatek/sched
             drivers/misc/mediatek/include
             drivers/misc/mediatek/cache-auditor
+            drivers/misc/mediatek/power_throttling
+            drivers/cpufreq
+            drivers/thermal/mediatek
             include
             bringup
       - name: Tools
