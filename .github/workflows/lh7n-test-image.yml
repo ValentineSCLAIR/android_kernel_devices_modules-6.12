@@ -107,9 +107,9 @@ jobs:
               b = open(n + '.img', 'rb').read()
               assert len(a) == len(b)
               M = 1 << 20
-              for s, e, same in (0, 50 * M, 1), (50 * M, 66 * M, 0), (66 * M, 67 * M, 1), (67 * M, 68 * M, 0), (68 * M, len(a), 1):
+              for s, e, same in (0, 50 * M, 1), (50 * M, 66 * M, 0), (66 * M, 67 * M, 1), (67 * M, 69 * M, 0), (69 * M, len(a), 1):
                   assert (a[s:e] == b[s:e]) == bool(same), (n, s, e)
-              print(n, 'changed only userdata and metadata')
+              print(n, 'changed only userdata, metadata and frp')
           E
           for i in real-android real-recovery; do grep -q 'FAKE finished, bad 0' $i.log; done
           cp real-android.log real-recovery.log out/
