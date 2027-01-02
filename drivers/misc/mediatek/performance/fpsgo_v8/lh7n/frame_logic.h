@@ -47,11 +47,23 @@ static inline void fl_add(struct frame_cpu *out, const struct frame_times *t, in
 		dep[out->ndep++] = tid;
 }
 
+#define FL_CHAIN	16
+
+static inline int fl_find(const int *list, int n, int tid)
+{
+	while (--n >= 0 && list[n] != tid)
+		;
+	return n;
+}
+
 /*
  * Go back in time from the end of the frame. While the thread runs, its time
  * counts. Where it was woken by another thread, that one is what the frame
  * waited for, so continue there. Waiting for an interrupt (a timer, the
- * display) is not CPU time.
+ * display) is not CPU time. Before such a wait, the frame was in the hands of
+ * whichever thread of the chain went to sleep last, so go on with that one: a
+ * thread that only passes the interrupt on may not have run since the frame
+ * before.
  *
  * Returns 0, or -1 if the events don't reach back to the start of the frame.
  */
@@ -61,7 +73,8 @@ static inline int frame_cpu_time(const struct fpsgo_trace_event *ring, int size,
 {
 	unsigned long long run_end = t->end, last = t->end;
 	unsigned int in_irq = 0;
-	int running = 1, old = 0, n, i;
+	int chain[FL_CHAIN], waiting = 0;	/* who waits for tid */
+	int running = 1, hw = 0, old = 0, n, i, w;
 
 	out->run = out->deq = out->enq = 0;
 	out->ndep = 0;
@@ -105,12 +118,30 @@ static inline int frame_cpu_time(const struct fpsgo_trace_event *ring, int size,
 			} else if (e.note == tid) {
 				run_end = e.ts;
 				running = 1;
+				hw = 0;
+			} else if (hw) {
+				w = fl_find(chain, waiting, e.note);
+				if (w < 0)
+					break;
+				waiting = w;
+				tid = e.note;
+				run_end = e.ts;
+				running = 1;
+				hw = 0;
 			}
 			break;
 		case SCHED_WAKING:	/* pid: woken, note: who did it */
-			if (running || e.pid != tid || e.note <= 0 || e.note == tid ||
-			    (in_irq & (1u << (e.cpu & 31))))
+			if (running || hw || e.pid != tid)
 				break;
+			if (e.note <= 0 || e.note == tid || (in_irq & (1u << (e.cpu & 31)))) {
+				hw = 1;
+				break;
+			}
+			if (waiting < FL_CHAIN)
+				chain[waiting++] = tid;
+			w = fl_find(chain, waiting, e.note);
+			if (w >= 0)
+				waiting = w;
 			tid = e.note;
 			run_end = e.ts;
 			running = 1;
