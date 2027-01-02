@@ -20,6 +20,8 @@
 
 #define FB "/proc/oplus_frame_boost/sys_ctrl"
 #define UX "/proc/oplus_scheduler/sched_assist/ux_task_app"
+/* Stands in for perf_ioctl: has its label in policy.cil */
+#define FPSGO "/proc/loadavg"
 
 static int bad;
 
@@ -207,6 +209,8 @@ int main(void)
 		label(UX, "proc_frame_boost_ctrl");
 		label("/sys/devices/virtual/oplus_chg", "sysfs_batteryinfo");
 		label("/sys/kernel", "sysfs");
+		label(FPSGO, "proc_perfmgr");
+		label("/sys/kernel/uevent_seqnum", "sysfs_fpsgo");
 
 		check(put("/sys/fs/selinux/enforce", "1", 1), "enforcing");
 		command("surfaceflinger", FB, 0xde02, 1);
@@ -217,6 +221,26 @@ int main(void)
 		command("untrusted_app", UX, 0x2701, 1);
 		command("untrusted_app", UX, 0x2702, 0);
 		command("untrusted_app", FB, 0xde08, 0);
+		/* FPSGO: old commands stay, new ones come, others don't */
+		command("untrusted_app_32", FPSGO, 0x6701, 1);
+		command("untrusted_app_32", FPSGO, 0x6717, 1);
+		command("untrusted_app_32", FPSGO, 0x6718, 1);
+		command("untrusted_app_32", FPSGO, 0x671d, 0);
+		command("untrusted_app_32", FPSGO, 0x671e, 0);
+		command("untrusted_app_32", FPSGO, 0x671f, 1);
+		command("untrusted_app_32", FPSGO, 0x6720, 1);
+		command("untrusted_app_32", FPSGO, 0x6721, 0);
+		command("surfaceflinger", FPSGO, 0x6705, 1);
+		command("surfaceflinger", FPSGO, 0x6717, 0);
+		command("surfaceflinger", FPSGO, 0x671d, 1);
+		command("surfaceflinger", FPSGO, 0x671f, 1);
+		command("surfaceflinger", FPSGO, 0x6720, 1);
+		command("system_server", FPSGO, 0x6703, 1);
+		command("system_server", FPSGO, 0x671f, 1);
+		command("system_server", FPSGO, 0x6720, 0);
+		command("midasd", FPSGO, 0, 0);
+		command("oiface", "/sys/kernel/uevent_seqnum", 0, 1);
+		command("untrusted_app", "/sys/kernel/uevent_seqnum", 0, 0);
 		command("midasd", FB, 0, 0);
 		command("midasd", "/proc/devinfo/ufs", 0, 1);
 		command("untrusted_app", "/proc/version", 0, 0);

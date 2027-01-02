@@ -117,6 +117,8 @@ struct rule {
 
 #define FRAME_BOOST(s) { s, "proc_frame_boost_ctrl", "file", { "ioctl" }, 0xde01, 0xde0b }
 #define THREAD_UX(s) { s, "proc_frame_boost_ctrl", "file", { "ioctl" }, 0x2700, 0x2701 }
+/* Commands of /proc/perfmgr/perf_ioctl that are newer than the ROM's rules for it */
+#define FPSGO(s, first, last) { s, "proc_perfmgr", "file", { "ioctl" }, first, last }
 #define SEARCH(s, t) { s, t, "dir", { "search" } }
 #define READ_FILE(s, t) { s, t, "file", { "open", "read", "getattr", "map" } }
 #define USE_FILE(s, t) { s, t, "file", { "open", "read", "write", "getattr" } }
@@ -142,6 +144,21 @@ static const struct rule rules[] = {
 	THREAD_UX("platform_app"),
 	THREAD_UX("priv_app"),
 	THREAD_UX("untrusted_app_all"),
+	/* Everyone who draws asks FPSGO (0x671f) which of the frame's events it wants */
+	FPSGO("appdomain", 0x671f, 0x671f),
+	FPSGO("surfaceflinger", 0x671f, 0x671f),
+	FPSGO("system_server", 0x671f, 0x671f),
+	FPSGO("bootanim", 0x671f, 0x671f),
+	FPSGO("cameraserver", 0x671f, 0x671f),
+	FPSGO("hal_face_default", 0x671f, 0x671f),
+	/* A game's buffers: taken from the queue, and who fills them */
+	FPSGO("appdomain", 0x6717, 0x6717),
+	FPSGO("appdomain", 0x6720, 0x6720),
+	FPSGO("surfaceflinger", 0x6720, 0x6720),
+	/* The time between two pictures of the display */
+	FPSGO("surfaceflinger", 0x671d, 0x671d),
+	SEARCH("oiface", "sysfs_fpsgo"),
+	READ_FILE("oiface", "sysfs_fpsgo"),
 	/* GPU load, for the thermal and performance services */
 	{ "midasd", "sysfs_ged", "dir", { "search" } },
 	{ "midasd", "sysfs_ged", "file", { "open", "read", "getattr" } },
