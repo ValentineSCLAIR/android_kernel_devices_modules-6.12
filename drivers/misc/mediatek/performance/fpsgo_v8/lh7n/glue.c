@@ -10,6 +10,7 @@
  */
 #include <linux/arch_topology.h>
 #include <linux/cpufreq.h>
+#include <linux/cred.h>
 #include <linux/module.h>
 #include <linux/sched/task.h>
 #include <linux/vmalloc.h>
@@ -179,6 +180,24 @@ out:
 	return r;
 }
 
+static int app_of(int tid)
+{
+	struct task_struct *p;
+	int uid = -1;
+
+	rcu_read_lock();
+	p = find_task_by_vpid(tid);
+	if (p && !(p->flags & PF_KTHREAD))
+		uid = from_kuid(&init_user_ns, task_uid(p));
+	rcu_read_unlock();
+	return uid;
+}
+
+static int is_own(int tid, int game)
+{
+	return game >= 0 && app_of(tid) == game;
+}
+
 static int est_runtime(int pid, unsigned long long bufID, int tgid, int spid,
 	int max_dep_path_num, int max_dep_task_num,
 	int ema2_enable, int latest_dep_frames, int ema1_dividend, int do_ex_sub,
@@ -198,6 +217,8 @@ static int est_runtime(int pid, unsigned long long bufID, int tgid, int spid,
 	};
 	struct render_state *r;
 	struct frame_cpu c;
+	unsigned long long most;
+	int game = app_of(pid);
 	int newest = xgf_atomic_read(1) - 1;
 	int w = clamp(ema1_dividend, 1, 10);
 
@@ -206,12 +227,15 @@ static int est_runtime(int pid, unsigned long long bufID, int tgid, int spid,
 		return -ERANGE;
 	if (newest < 0 || newest >= RING_EVENTS)
 		newest = RING_EVENTS - 1;
-	if (frame_cpu_time(xgf_event_buffer, RING_EVENTS, newest, pid, &t, &c,
-			   dep_list, max_dep_list_num))
+	if (frame_cpu_time(xgf_event_buffer, RING_EVENTS, newest, pid, &t, is_own, game,
+			   &c, dep_list, max_dep_list_num))
 		return -ENODATA;
-	*dep_list_num = c.ndep;
 	if (do_ex_sub)
 		c.run -= c.deq;
+	most = frame_busiest(xgf_event_buffer, RING_EVENTS, newest, &t, is_own, game,
+			     &c, dep_list, max_dep_list_num);
+	c.run = max(c.run, most);
+	*dep_list_num = c.ndep;
 
 	mutex_lock(&render_lock);
 	r = get_render(pid, bufID);
