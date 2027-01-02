@@ -4,6 +4,8 @@
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>
+#include <pthread.h>
+#include <semaphore.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -515,6 +517,50 @@ static void governor_test(void)
 	syscall(SYS_sched_setaffinity, 0, sizeof(all), &all);
 }
 
+/* Most engines work in one thread and draw in another. The one that draws also
+ * waits for the display here, through a helper that sleeps on a timer since the
+ * frame before. */
+static struct {
+	sem_t start[2], done[2];
+	long long begin;
+	int tid;
+} duo;
+
+static void *duo_work(void *arg)
+{
+	duo.tid = syscall(SYS_gettid);
+	for (;;) {
+		sem_wait(&duo.start[0]);
+		while (now_us() < duo.begin + 12000)
+			;
+		sem_post(&duo.done[0]);
+	}
+	return arg;
+}
+
+static void *duo_display(void *arg)
+{
+	for (;;) {
+		sem_wait(&duo.start[1]);
+		usleep(18000);
+		sem_post(&duo.done[1]);
+	}
+	return arg;
+}
+
+static void duo_start(void)
+{
+	pthread_t t;
+	int i;
+
+	for (i = 0; i < 2; i++) {
+		sem_init(&duo.start[i], 0, 0);
+		sem_init(&duo.done[i], 0, 0);
+		if (pthread_create(&t, NULL, i ? duo_display : duo_work, NULL))
+			check("fpsgo: second thread", 0);
+	}
+}
+
 /* A game that draws 30 frames a second, 10 ms of work each, and reports them
  * the way Android's libperfctl does */
 static void game_test(void)
@@ -612,6 +658,42 @@ static void game_test(void)
 	show("fpsgo high without a reason", b);
 	/* 10 ms of work in 33 ms needs about 300 */
 	check("fpsgo: light game stays low", ontime > 90 && high * 20 <= ontime);
+
+	/* The same game with its work in a second thread */
+	duo_start();
+	next = now_us();
+	for (i = n = v = 0; i < 90; i++) {
+		duo.begin = now_us();
+		sem_post(&duo.start[1]);
+		sem_post(&duo.start[0]);
+		FRAME(3, 1);
+		FRAME(3, 0);
+		sem_wait(&duo.done[0]);
+		for (t = now_us() + 1000; now_us() < t;)
+			;
+		sem_wait(&duo.done[1]);
+		FRAME(1, 1);
+		FRAME(1, 0);
+		next += 33333;
+		if (next > now_us())
+			usleep(next - now_us());
+		else
+			next = now_us();
+		if (i < 30)
+			continue;
+		get("/sys/kernel/fpsgo/xgf/xgf_runtime", b, sizeof(b));
+		c = strstr(b, "cpu_runtime:");
+		if (c && sscanf(c + 12, "%llu", &run) == 1)
+			n += run > 8000000 && run < 33000000;
+		get("/sys/kernel/fpsgo/xgf/xgf_deplist", b, sizeof(b));
+		snprintf(list, sizeof(list), " %d(", duo.tid);
+		v += !!strstr(b, list);
+	}
+	snprintf(list, sizeof(list), "counted in %d, listed in %d of 60 frames, last %llu us",
+		 n, v, run / 1000);
+	show("fpsgo second thread", list);
+	check("fpsgo: counts the thread that does the work", n >= 50);
+	check("fpsgo: knows that thread", v >= 50);
 
 	check("fpsgo: game ends", put("/proc/game_opt/game_pid", "0") > 0);
 	sleep(3);
