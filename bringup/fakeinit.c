@@ -568,7 +568,7 @@ static void game_test(void)
 	struct { unsigned int tid, arg; unsigned long long buf, frame; int sf; unsigned long long id; } p = { 0 };
 	unsigned long long id = (unsigned long long)getpid() << 32 | 1, run = 0;
 	int fd = open("/proc/perfmgr/perf_ioctl", O_RDONLY | O_CLOEXEC);
-	int i, n, v, peak, late, most = 0, first = boost_now();
+	int i, n, v, side, peak, late, most = 0, first = boost_now();
 	int count[2][5] = { 0 }, ontime = 0, high = 0;	/* [after 2 s][level] */
 	char b[2048], list[700] = "", *c;
 	long long next, t;
@@ -659,41 +659,45 @@ static void game_test(void)
 	/* 10 ms of work in 33 ms needs about 300 */
 	check("fpsgo: light game stays low", ontime > 90 && high * 20 <= ontime);
 
-	/* The same game with its work in a second thread */
+	/* The same game with its work in a second thread. First the one that draws
+	 * waits for it, then they work side by side. */
 	duo_start();
-	next = now_us();
-	for (i = n = v = 0; i < 90; i++) {
-		duo.begin = now_us();
-		sem_post(&duo.start[1]);
-		sem_post(&duo.start[0]);
-		FRAME(3, 1);
-		FRAME(3, 0);
-		sem_wait(&duo.done[0]);
-		for (t = now_us() + 1000; now_us() < t;)
-			;
-		sem_wait(&duo.done[1]);
-		FRAME(1, 1);
-		FRAME(1, 0);
-		next += 33333;
-		if (next > now_us())
-			usleep(next - now_us());
-		else
-			next = now_us();
-		if (i < 30)
-			continue;
-		get("/sys/kernel/fpsgo/xgf/xgf_runtime", b, sizeof(b));
-		c = strstr(b, "cpu_runtime:");
-		if (c && sscanf(c + 12, "%llu", &run) == 1)
-			n += run > 8000000 && run < 33000000;
-		get("/sys/kernel/fpsgo/xgf/xgf_deplist", b, sizeof(b));
-		snprintf(list, sizeof(list), " %d(", duo.tid);
-		v += !!strstr(b, list);
+	for (side = 0; side < 2; side++) {
+		next = now_us();
+		for (i = n = v = 0; i < 90; i++) {
+			duo.begin = now_us();
+			sem_post(&duo.start[1]);
+			sem_post(&duo.start[0]);
+			FRAME(3, 1);
+			FRAME(3, 0);
+			if (!side)
+				sem_wait(&duo.done[0]);
+			for (t = now_us() + 1000; now_us() < t;)
+				;
+			sem_wait(&duo.done[1]);
+			FRAME(1, 1);
+			FRAME(1, 0);
+			next += 33333;
+			if (next > now_us())
+				usleep(next - now_us());
+			else
+				next = now_us();
+			if (i < 30)
+				continue;
+			get("/sys/kernel/fpsgo/xgf/xgf_runtime", b, sizeof(b));
+			c = strstr(b, "cpu_runtime:");
+			if (c && sscanf(c + 12, "%llu", &run) == 1)
+				n += run > 8000000 && run < 33000000;
+			get("/sys/kernel/fpsgo/xgf/xgf_deplist", b, sizeof(b));
+			snprintf(list, sizeof(list), " %d(", duo.tid);
+			v += !!strstr(b, list);
+		}
+		snprintf(list, sizeof(list), "counted in %d, listed in %d of 60 frames, last %llu us",
+			 n, v, run / 1000);
+		show("fpsgo second thread", list);
+		check(side ? "fpsgo: counts a thread beside it" : "fpsgo: counts the thread that does the work", n >= 50);
+		check(side ? "fpsgo: knows a thread beside it" : "fpsgo: knows that thread", v >= 50);
 	}
-	snprintf(list, sizeof(list), "counted in %d, listed in %d of 60 frames, last %llu us",
-		 n, v, run / 1000);
-	show("fpsgo second thread", list);
-	check("fpsgo: counts the thread that does the work", n >= 50);
-	check("fpsgo: knows that thread", v >= 50);
 
 	check("fpsgo: game ends", put("/proc/game_opt/game_pid", "0") > 0);
 	sleep(3);
