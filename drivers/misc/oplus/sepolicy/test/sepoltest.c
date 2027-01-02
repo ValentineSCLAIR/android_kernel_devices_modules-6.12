@@ -53,7 +53,8 @@ static int put(const char *p, const void *v, size_t n)
 	return r;
 }
 
-static void load_modules(void)
+/* Everything but the permissive module, or only that one */
+static void load_modules(int permissive)
 {
 	FILE *f = fopen("/lh7n/modules.list", "r");
 	char l[128], p[200];
@@ -62,14 +63,27 @@ static void load_modules(void)
 		int fd;
 
 		l[strcspn(l, "\n")] = 0;
+		if ((strcmp(l, "lh7n-permissive.ko") == 0) != permissive)
+			continue;
 		snprintf(p, sizeof(p), "/lh7n/modules/%s", l);
 		fd = open(p, O_RDONLY);
-		if (syscall(SYS_finit_module, fd, "", 0) && strstr(l, "oplus")) {
+		if (syscall(SYS_finit_module, fd, "", 0) && (permissive || strstr(l, "oplus"))) {
 			say("BAD module %s: %s", l, strerror(errno));
 			bad++;
 		}
 		close(fd);
 	}
+}
+
+static char enforcing(void)
+{
+	char c = 0;
+	int fd = open("/sys/fs/selinux/enforce", O_RDONLY);
+
+	if (read(fd, &c, 1) != 1)
+		c = 0;
+	close(fd);
+	return c;
 }
 
 static int added(const char *what)
@@ -187,13 +201,16 @@ int main(void)
 	mknod("/dev/kmsg", S_IFCHR | 0600, makedev(1, 11));
 	put("/proc/sys/kernel/printk_devkmsg", "on\n", 3);
 	mount("selinuxfs", "/sys/fs/selinux", "selinuxfs", 0, NULL);
-	load_modules();
-
 	fd = open("/lh7n/policy", O_RDONLY);
 	while (fd >= 0 && (k = read(fd, policy + n, sizeof(policy) - n)) > 0)
 		n += k;
 	for (round = 0; round < 3; round++) {
 		check(put("/sys/fs/selinux/load", policy, n), "policy loaded");
+		/* As on the phone: vendor_dlkm comes after the first policy */
+		if (!round) {
+			check(put("/sys/fs/selinux/enforce", "1", 1), "enforcing before the modules");
+			load_modules(0);
+		}
 		check(added("types") == 9, "all types");
 		check(added("rules") > 30, "rules");
 		label("/proc/version", "proc");
@@ -270,6 +287,10 @@ int main(void)
 	check(put("/sys/fs/selinux/load", policy, k), "what was read back is a valid policy");
 	check(added("types") == 0, "no type twice");
 	label("/proc/oplus_hw_state", "proc_oplus_hw");
+	check(put("/sys/fs/selinux/enforce", "1", 1) && enforcing() == '1', "enforcing again");
+	load_modules(1);
+	check(enforcing() == '0', "permissive module ends it");
+	check(put("/sys/fs/selinux/enforce", "1", 1) && enforcing() == '0', "stays permissive");
 	say("finished, bad %d", bad);
 	sync();
 	sleep(1);

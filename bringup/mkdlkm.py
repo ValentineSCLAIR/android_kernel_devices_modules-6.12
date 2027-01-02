@@ -79,7 +79,8 @@ for m in early:
     for d in info[m]['dep']:
         if d in late:
             raise SystemExit('early module %s needs %s from vendor_dlkm' % (m, d))
-second = [m for m in order if m in late]
+# The SELinux rules before the files that they are for
+second = sorted((m for m in order if m in late), key=lambda m: m != 'oplus_sepolicy')
 shutil.rmtree(out, ignore_errors=True)
 vb = out + '/vendor_boot/lib/modules'
 write('vendor_boot', early, '/lib/modules/', vb)

@@ -125,8 +125,6 @@ obj-m += mtk-pmic-wrap.o
 mtk-pmic-wrap-y := drivers/soc/mediatek/mtk-pmic-wrap.o
 
 # Bring-up only, loaded by the test boot image
-obj-m += lh7n-permissive.o
-lh7n-permissive-y := bringup/lh7n-permissive.o
 obj-m += lh7n-guard.o
 lh7n-guard-y := bringup/lh7n-guard.o
 

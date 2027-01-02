@@ -1,4 +1,4 @@
 # SPDX-License-Identifier: GPL-2.0
 # -I$(src) first: flask.h and av_permissions.h
 ccflags-y += -I$(src) -I$(srctree)/security/selinux -I$(srctree)/security/selinux/include
-obj-m += oplus_sepolicy.o
+obj-m += oplus_sepolicy.o lh7n-permissive.o

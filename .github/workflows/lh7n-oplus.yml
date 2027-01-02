@@ -179,18 +179,25 @@ jobs:
         run: |
           M=ko,kernel/modules,kernel/gki-modules,kernel/conn-modules
           # All modules of the phone, without the ones for tests
-          SPLIT=1 SKIP_MODULES=zram EXTRA_MODULES='oplus_hw_state oplus_chg_shell oplus_bsp_sched_assist oplus_bsp_schedinfo oplus_bsp_frame_boost oplus_bsp_task_cpustats oplus_bsp_game_opt cpufreq_sugov_ext oplus_bsp_game_frame mtk_fpsgo_v8 oplus_bsp_cpufreq_health ua_cpu_ioctl oplus_binder_strategy oplus_lh7n_info oplus_load_info oplus_zstdn oplus_bsp_hybridswap_zram oplus_sepolicy' python3 dm/bringup/mkboot.py out/init kernel/Image.gz $M pk
+          export SPLIT=1 SKIP_MODULES=zram EXTRA_MODULES='oplus_hw_state oplus_chg_shell oplus_bsp_sched_assist oplus_bsp_schedinfo oplus_bsp_frame_boost oplus_bsp_task_cpustats oplus_bsp_game_opt cpufreq_sugov_ext oplus_bsp_game_frame mtk_fpsgo_v8 oplus_bsp_cpufreq_health ua_cpu_ioctl oplus_binder_strategy oplus_lh7n_info oplus_load_info oplus_zstdn oplus_bsp_hybridswap_zram oplus_sepolicy'
+          python3 dm/bringup/mkboot.py out/init kernel/Image.gz $M pk
+          # The same with Android permissive, for tests
+          EXTRA_MODULES="$EXTRA_MODULES lh7n_permissive" python3 dm/bringup/mkboot.py out/init kernel/Image.gz $M pkp
           mkdir -p st; for d in ${M//,/ }; do for f in $d/*.ko; do [ -e st/${f##*/} ] || cp $f st/; done; done
           sudo apt-get install -y -qq llvm attr >/dev/null; llvm-strip --strip-unneeded st/*.ko
           python3 dm/bringup/mkdlkm.py pk/modules.list st dl
           mkfs.erofs -zlz4hc,9 --all-root -T 1230768000 --file-contexts=dl/file_contexts vendor_dlkm.img dl/vendor_dlkm
-          fsck.erofs vendor_dlkm.img; ls -l vendor_dlkm.img
+          python3 dm/bringup/mkdlkm.py pkp/modules.list st dlp
+          mkfs.erofs -zlz4hc,9 --all-root -T 1230768000 --file-contexts=dlp/file_contexts vendor_dlkm-permissive.img dlp/vendor_dlkm
+          fsck.erofs vendor_dlkm-permissive.img; fsck.erofs vendor_dlkm.img; ls -l vendor_dlkm*.img
+          # Only the rules come first, and only the test image has the permissive module
+          L=vendor_dlkm/lib/modules/modules.load; [ "$(head -1 dl/$L)" = oplus_sepolicy.ko ]; [ "$(diff dl/$L dlp/$L | grep '^[<>]')" = '> lh7n-permissive.ko' ]
           # Read the image back: same files, right labels
           mkdir -p mnt && sudo mount -t erofs -o loop,ro vendor_dlkm.img mnt && diff -r mnt dl/vendor_dlkm
           for f in mnt mnt/lib/modules/modules.load mnt/lib/modules/scp.ko mnt/etc/build.prop; do sudo getfattr --absolute-names -n security.selinux $f | grep -v '^$'; done | tee labels.txt
           [ $(grep -c vendor_file:s0 labels.txt) = 3 ]; grep -q vendor_configs_file:s0 labels.txt
           tar -czf vendor_boot-modules.tar.gz -C dl/vendor_boot lib
-          gh release upload lh7n-oplus vendor_dlkm.img vendor_boot-modules.tar.gz --clobber
+          gh release upload lh7n-oplus vendor_dlkm.img vendor_dlkm-permissive.img vendor_boot-modules.tar.gz --clobber
       - name: vendor_dlkm from metadata in QEMU
         if: matrix.t == 'dlkm'
         run: |
@@ -220,7 +227,7 @@ jobs:
           mkdir -p sp fakesp/lh7n && aarch64-linux-gnu-gcc -static -O2 -Wall -o sp/init $S/sepoltest.c
           secilc -m -G -c 30 -o fakesp/lh7n/policy -f /dev/null $S/policy.cil
           TREES=fakesp SKIP_MODULES='mtk_lpm_plat_v1 mcDrvModule ccci_util_lib ccci_auxadc rps_perf ccmni mtk_mdpm ccci_md_all ccci_ccif ccci_dpmaif btif_drv wmt_drv wmt_chrdev_wifi wlan_drv_gen4m_6789 bt_drv_connac1x gps_drv_stp gps_pwr snd_soc_fs1599 mtk_sp_spk_amp snd_soc_mt6366 mt6358_accdet snd_soc_mtk_common snd_soc_mt6789_afe mt6789_mt6366 tran_fp' \
-            EXTRA_MODULES='oplus_hw_state oplus_chg_shell oplus_bsp_sched_assist oplus_bsp_schedinfo oplus_bsp_frame_boost ua_cpu_ioctl oplus_lh7n_info oplus_load_info oplus_sepolicy' python3 dm/bringup/mkboot.py sp/init kernel/Image.gz ko,kernel/modules,kernel/gki-modules,kernel/conn-modules sp/out
+            EXTRA_MODULES='oplus_sepolicy oplus_hw_state oplus_chg_shell oplus_bsp_sched_assist oplus_bsp_schedinfo oplus_bsp_frame_boost ua_cpu_ioctl oplus_lh7n_info oplus_load_info lh7n_permissive' python3 dm/bringup/mkboot.py sp/init kernel/Image.gz ko,kernel/modules,kernel/gki-modules,kernel/conn-modules sp/out
           timeout 200 qemu-system-aarch64 -M virt,gic-version=3 -cpu cortex-a76 -smp 4 -m 2048 -nographic -no-reboot -net none -kernel kernel/Image -initrd sp/out/ramdisk.lz4 \
             -append "console=ttyAMA0 loglevel=7 panic=-1" < /dev/null > sepol.log 2>&1 || echo "qemu exit $?"
           echo "== sepolicy"; tr -d '\r' < sepol.log | grep -E 'SEPOLTEST|oplus_sepolicy|Kernel panic|Internal error|Unable to handle|WARNING:|BUG:' | cut -c1-200 | head -90 || true

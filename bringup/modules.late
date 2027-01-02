@@ -74,6 +74,7 @@ camera_fdvt_isp51
 zsmalloc
 zram
 # OPlus
+oplus_sepolicy  # comes first, see mkdlkm.py
 oplus_afs_config
 horae_shell_temp
 oplus_hw_state
@@ -94,3 +95,5 @@ oplus_lh7n_info
 oplus_load_info
 oplus_zstdn
 oplus_bsp_hybridswap_zram
+# Tests only
+lh7n_permissive
